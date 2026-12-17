@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generic Hub Config Editor</title>
+<style>
+:root{--bg:#13151a;--panel:#1a1d24;--panel2:#21252e;--line:#2e333f;--text:#e7e9ef;--muted:#9aa1b1;--accent:#6aa8ff;--ok:#5ecb8a;--warn:#e7b04c;--bad:#ef6a6a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+body{min-width:860px}
+button,input,select,textarea{font:inherit;color:var(--text)}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#2c4f86;border-color:#3d6bb3}
+button.mini{padding:2px 8px;font-size:12px}
+input[type=text],input[type=number],input[type=search],select,textarea{background:#0f1116;border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#fatal{background:#4a1515;color:#ffd2d2;margin:0;padding:10px;white-space:pre-wrap}
+header.top{display:flex;gap:14px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header.top h1{font-size:16px;margin:0;white-space:nowrap}
+#docname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#docname b{color:var(--text)}
+#search{max-width:300px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);align-items:start}
+aside{padding:14px;border-right:1px solid var(--line);min-height:calc(100vh - 56px);background:var(--panel)}
+aside h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+aside h3:first-child{margin-top:0}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.list{display:flex;flex-direction:column;gap:3px}
+.list button{text-align:left;background:transparent;border-color:transparent;display:flex;justify-content:space-between;gap:8px}
+.list button.on{background:var(--panel2);border-color:var(--line);color:var(--accent)}
+.dot{color:var(--warn)}
+main{padding:16px 22px 60px;min-width:0}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button.on{border-color:var(--accent);color:var(--accent)}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:16px;padding:6px 14px 10px}
+section.card>h2{font-size:15px;margin:8px 0}
+h4.grp{margin:12px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.row{display:grid;grid-template-columns:minmax(170px,1fr) minmax(220px,380px) 62px;gap:4px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row.sub .lab{padding-left:18px}
+.row.dim .lab label{color:var(--muted)}
+.lab label{font-weight:600}
+.tip{color:var(--muted);font-size:12px}
+.badge{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;margin-left:6px;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
+.badge.chg{color:var(--warn);border-color:var(--warn)}
+.badge.dev{color:var(--accent);border-color:#3d5f93}
+.err{grid-column:1/-1;color:var(--bad);font-size:12px;min-height:0}
+.err:empty{display:none}
+.row.bad input,.row.bad select,.row.bad textarea{border-color:var(--bad)}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px}
+.checks label{display:flex;align-items:center;gap:6px}
+.items{display:grid;grid-template-columns:1fr 70px;gap:3px 10px;align-items:center}
+.items .hd{font-size:11px;color:var(--muted)}
+.items label{display:flex;align-items:center;gap:6px}
+.signed{display:flex;gap:10px;align-items:center}
+.seg{display:flex;gap:14px}
+.seg label{display:flex;gap:6px;align-items:center}
+textarea{min-height:60px;font-family:Consolas,monospace;font-size:12px}
+.note{color:var(--muted);font-size:12px;margin:6px 0}
+#msg{position:fixed;left:0;right:0;bottom:0;background:var(--panel2);border-top:1px solid var(--line);padding:7px 16px;color:var(--muted);min-height:34px;z-index:6}
+#msg.bad{color:var(--bad)}
+#msg.ok{color:var(--ok)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;max-width:760px;width:90%}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 10px;font-size:16px}
+dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+table.chg{width:100%;border-collapse:collapse;font-family:Consolas,monospace;font-size:12px}
+table.chg th,table.chg td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top;word-break:break-all}
+.welcome{max-width:640px}
+.welcome li{margin:5px 0}
+#drop{display:none;position:fixed;inset:0;background:rgba(106,168,255,.15);border:3px dashed var(--accent);z-index:9;align-items:center;justify-content:center;font-size:22px}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Generic Hub Config Editor</h1>
+<div id="docname">No config open</div>
+<input id="search" type="search" placeholder="Search settings ( / )" aria-label="Search settings">
+</header>
+<div class="layout">
+<aside id="side"></aside>
+<main id="main"></main>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="drop">Drop a config .json file or the configs folder</div>
+<dialog id="dlg"></dialog>
+<script>
+"use strict";
+const SCHEMA = {"v":1,"ver":"7501e375","pages":[{"id":"main","label":"Main","subs":[{"id":"combat","label":"Combat","sections":[{"id":"aura","label":"Kill aura","controls":[{"label":"Kill Aura","tip":"Hits each enemy in the radius every 0.05 s; paused in lobbies","kind":"bool","path":["aura"]},{"label":"Legit Aura","tip":"Swings as fast as the weapon allows; Kill Aura overrides it","kind":"bool","path":["legitaura"]},{"label":"Radius (studs)","tip":"How far Kill Aura, Legit Aura and Auto Ability reach","sub":true,"dim":["aura","legitaura","ability"],"kind":"num","path":["radius"],"min":5,"max":200,"step":0.5},{"label":"Targets","tip":"Cone hits only the enemy in front of you","sub":true,"dim":["aura","legitaura"],"kind":"select","path":["mode"],"options":[{"v":"All","l":"All","d":""},{"v":"Nearest","l":"Nearest","d":""},{"v":"Random","l":"Random","d":""},{"v":"Cone","l":"Cone","d":""}]},{"label":"Hit props","tip":"Barrels and crates count as targets","sub":true,"dim":["aura","legitaura"],"kind":"bool","path":["props"]},{"label":"Auto Ability","tip":"Uses both unlocked weapon abilities within the radius; paused in lobbies","kind":"bool","path":["ability"]}]},{"id":"tp","label":"Auto tween","controls":[{"label":"Auto Tween","tip":"Hovers over the next room; follows enemies when none is known","kind":"bool","path":["tp"]},{"label":"Movement","tip":"Tween glides at the set speed; Instant snaps","sub":true,"dim":["tp"],"kind":"select","path":["tpmove"],"options":[{"v":"Tween","l":"Tween","d":""},{"v":"Instant","l":"Instant","d":""}]},{"label":"Tween speed (studs/s)","tip":"Used when Movement is Tween","sub":true,"dim":["tp"],"kind":"num","path":["tpspeed"],"min":20,"max":400,"step":0.5},{"label":"Orbit","tip":"Auto Tween circles its point so traps can't pin you","kind":"bool","path":["tporbit"]},{"label":"Radius (studs)","tip":"Size of the circle","sub":true,"dim":["tporbit"],"kind":"num","path":["tporbitr"],"min":5,"max":60,"step":1},{"label":"Speed (deg/s)","tip":"How fast you go around","sub":true,"dim":["tporbit"],"kind":"num","path":["tporbitspeed"],"min":10,"max":180,"step":5}]},{"id":"survival","label":"Survival","controls":[{"label":"Auto Potion","tip":"Heals at the HP threshold; Energy, Shroom, Dragon and Speed potions when they help","kind":"bool","path":["autopotion"]},{"label":"Use below (% HP)","tip":"Drinks at or below this % HP","sub":true,"dim":["autopotion"],"kind":"num","path":["potionhp"],"min":5,"max":95,"step":5},{"label":"Boss potions in raids","tip":"Also drinks Dragon Flask and Speed Potion in raids: high use, each about every 25 s","sub":true,"localOnly":true,"dim":["autopotion"],"kind":"bool","path":["potionraid"]},{"label":"Auto Dodge","tip":"Ignores client hits and dodges other threats; Auto Parry takes priority","kind":"bool","path":["autododge"]},{"label":"Auto Parry","tip":"Parries attacks right before they land; Spear and Dual Blades have no parry","kind":"bool","path":["autoparry"]},{"label":"Auto Revive","tip":"Revives as soon as you go down; waits when no revive is left","kind":"bool","path":["autorevive"]},{"label":"Give up when out","tip":"With no revive left, gives up at once instead of waiting out the timer","sub":true,"dim":["autorevive"],"kind":"bool","path":["revivegiveup"]},{"label":"Auto Escape Korth","tip":"Plays Korth's grab and Morvik's bubble skill checks for you","kind":"bool","path":["autokorth"]},{"label":"Auto Shed Drenched","tip":"Sheds Drenched stacks (World 5 storms slow abilities) the way a dash does","kind":"bool","path":["autoshed"]},{"label":"Morvik Teammate Rescue","tip":"Swings at bubbled teammates; needs Auto Tween to reach the bubble (12 studs up)","kind":"bool","path":["morvikrescue"]}]}]},{"id":"run","label":"Run","sections":[{"id":"cards","label":"Cards","controls":[{"label":"Auto Pick Card","tip":"Picks rank 1, then 2, then 3; random if every offer is 0","kind":"bool","path":["autocard"]},{"label":"Health Boost","tip":"","group":"Card ranks","kind":"select","path":["cards","HealthBoost"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Critical Boost","tip":"","group":"Card ranks","kind":"select","path":["cards","CriticalBoost"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Life Steal","tip":"","group":"Card ranks","kind":"select","path":["cards","LifeSteal"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Agility","tip":"","group":"Card ranks","kind":"select","path":["cards","Agility"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Stamina","tip":"","group":"Card ranks","kind":"select","path":["cards","Stamina"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Recovery","tip":"","group":"Card ranks","kind":"select","path":["cards","Recovery"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Thorns","tip":"","group":"Card ranks","kind":"select","path":["cards","Thorns"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Flame Element","tip":"","group":"Card ranks","kind":"select","path":["cards","FlameElement"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Frost Element","tip":"","group":"Card ranks","kind":"select","path":["cards","FrostElement"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Poison Element","tip":"","group":"Card ranks","kind":"select","path":["cards","PoisonElement"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Element Circle","tip":"","group":"Card ranks","kind":"select","path":["cards","ElementCircle"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Rage Spirits","tip":"","group":"Card ranks","kind":"select","path":["cards","RageSpirits"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Spirit Capacity","tip":"","group":"Card ranks","kind":"select","path":["cards","SpiritCapacity"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]},{"label":"Weapon Range","tip":"","group":"Card ranks","kind":"select","path":["cards","WeaponRange"],"options":[{"v":"Off","l":"0 (skip)","d":""},{"v":"P1","l":"1 (first pick)","d":""},{"v":"P2","l":"2","d":""},{"v":"P3","l":"3 (last pick)","d":""}]}]},{"id":"charm","label":"Charms","controls":[{"label":"Auto Equip Charm","tip":"Equips the chosen charm at the dealer; unequips it where every drop is maxed","kind":"bool","path":["autocharm"]},{"label":"Charm","tip":"Which charm to equip","sub":true,"dim":["autocharm"],"kind":"select","path":["charmkey"],"options":[{"v":"Charm:Common","l":"Charm","d":"Common"},{"v":"Charm:Rare","l":"Charm","d":"Rare"},{"v":"Charm:Epic","l":"Charm","d":"Epic"},{"v":"Charm:Legendary","l":"Charm","d":"Legendary"},{"v":"Charm:Vaulted","l":"Charm","d":"Vaulted"},{"v":"SuperCharm:Common","l":"Super Charm","d":"Common"},{"v":"SuperCharm:Rare","l":"Super Charm","d":"Rare"},{"v":"SuperCharm:Epic","l":"Super Charm","d":"Epic"},{"v":"SuperCharm:Legendary","l":"Super Charm","d":"Legendary"},{"v":"SuperCharm:Vaulted","l":"Super Charm","d":"Vaulted"},{"v":"UltimateCharm:Common","l":"Ultimate Charm","d":"Common"},{"v":"UltimateCharm:Rare","l":"Ultimate Charm","d":"Rare"},{"v":"UltimateCharm:Epic","l":"Ultimate Charm","d":"Epic"},{"v":"UltimateCharm:Legendary","l":"Ultimate Charm","d":"Legendary"},{"v":"UltimateCharm:Vaulted","l":"Ultimate Charm","d":"Vaulted"},{"v":"RelicCharm:Mythical","l":"Relic Charm","d":"Mythical"}]},{"label":"Fallback to most owned","tip":"If the chosen charm runs out, equips your most owned","sub":true,"dim":["autocharm"],"kind":"bool","path":["charmfallback"]},{"label":"Auto Charm Prize","tip":"Takes the top unmaxed Legendary, else lowest tier; also Relic and Relic Mission cards","kind":"bool","path":["autopick"]}]},{"id":"inrun","label":"In the run","controls":[{"label":"Auto Skip Cutscenes","tip":"Votes skip as soon as a cutscene starts","kind":"bool","path":["autoskip"]},{"label":"Highlight Dark Chests","tip":"Outlines unopened dark chests through walls","kind":"bool","path":["darkchest"]},{"label":"Auto Open Dark Chests","tip":"Opens chests in range; Auto Tween detours to them; skips places where every drop is maxed","kind":"bool","path":["autochest"]}]}]},{"id":"events","label":"Events","sections":[{"id":"events","label":"Spooky Showdown","controls":[{"label":"Pumpkin Aura","tip":"Hits the candy pumpkin from as far as the server allows","kind":"bool","path":["pumpkinaura"]}]}]}]},{"id":"farm","label":"Farm","subs":[{"id":"farm","label":"Queue","sections":[{"id":"autoworld","label":"Auto world","controls":[{"label":"Follow the farm plan","tip":"Goes to the Upgrade Check's best world after a run; reconnects too","group":"Dungeon","kind":"bool","path":["reconnectplan"]},{"label":"Use Custom Plan","tip":"Follows your own list of worlds and runs instead of the Upgrade Check","sub":true,"group":"Dungeon","dim":["reconnectplan"],"kind":"bool","path":["customplan"]},{"label":"Auto Replay","tip":"Votes replay when a run ends and the prompt shows; never requeues a run","group":"Dungeon","kind":"bool","path":["autoreplay"]},{"label":"Auto Gather","tip":"Walks to the tree and floats there all raid; Fly and Tween skip the float","group":"Raids","kind":"bool","path":["autoraid"]},{"label":"Auto Continue","tip":"Votes keep going after each wave","group":"Raids","kind":"bool","path":["autocontinue"]},{"label":"Auto Tree Upgrade","tip":"Picks the tree upgrade: Projectile Shield, Healing Roots, Minions, Spirit Boost, Thorns","group":"Raids","kind":"bool","path":["autotree"]},{"label":"Leave at Wave","tip":"Leaves the raid once the wave below is done; works without Auto Continue","sub":true,"group":"Raids","dim":["raidleaveat"],"kind":"num","path":["raidleaveat"],"min":1,"max":100,"step":1,"signed":true}]},{"id":"reconnect","label":"Auto reconnect","controls":[{"label":"Auto Reconnect","tip":"Queues after joining a lobby; re-creates stalled runs after no progress","kind":"bool","path":["reconnect"]},{"label":"Stall time (s)","tip":"Seconds without progress before leaving","sub":true,"dim":["reconnect"],"kind":"num","path":["reconnectdelay"],"min":30,"max":600,"step":10},{"label":"Mode","tip":"Dungeon or raid","sub":true,"dim":["reconnect"],"kind":"select","path":["reconnectmode"],"options":[{"v":"Dungeon","l":"Dungeon","d":""},{"v":"Raid","l":"Raid","d":""}]},{"label":"World","tip":"Fallback world; a locked world steps down to the next unlocked one","sub":true,"dim":["reconnect"],"kind":"select","path":["reconnectworld"],"options":[{"v":"Grasslands","l":"Grasslands","d":"W1"},{"v":"AncientSands","l":"Ancient Sands","d":"W2"},{"v":"HauntedTundra","l":"Haunted Tundra","d":"W3"},{"v":"CrimsonAbyss","l":"Crimson Abyss","d":"W4"},{"v":"SunkenDepths","l":"Sunken Depths","d":"W5"}]},{"label":"Difficulty","tip":"Dungeons only; raids ignore it","sub":true,"dim":["reconnect"],"kind":"select","path":["reconnectdiff"],"options":[{"v":"Normal","l":"Normal","d":""},{"v":"Heroic","l":"Heroic","d":""},{"v":"Nightmare","l":"Nightmare","d":""}]},{"label":"Rejoin on Disconnect","tip":"Rejoins the lobby when your connection drops; leave off if an account manager does","kind":"bool","path":["rejoin"]}]}]},{"id":"quests","label":"Quests","sections":[{"id":"quests","label":"Quests","controls":[{"label":"Auto Quests","tip":"Turns in and accepts quests in the main lobby and Lost Islands; reward claims are always on","kind":"bool","path":["autoquest"]},{"label":"Leave runs to turn in","tip":"Leaves a run for turn-ins; off: saved for your next lobby, even after a relaunch","sub":true,"dim":["autoquest"],"kind":"bool","path":["questleave"]}]},{"id":"guildquests","label":"Guild quests","controls":[{"label":"Auto Guild Daily Quests","tip":"Queues and fishes for open guild dailies by itself; claims the daily Guild Chest","kind":"bool","path":["guilddaily"]},{"label":"Auto Guild Quests","tip":"Queues and fishes for open Group Quests by itself, once your guild has a Quest Board","kind":"bool","path":["guildweekly"]},{"label":"Catches","tip":"Checked catches sell while fishing; the amount beside each is kept","kind":"items","items":[{"label":"Old Boot [Common]","path":["sell","OldBoot"],"keep":["keep","OldBoot"]},{"label":"Grey Fish [Common]","path":["sell","FishGrey"],"keep":["keep","FishGrey"]},{"label":"Blue Fish [Common]","path":["sell","FishBlue"],"keep":["keep","FishBlue"]},{"label":"Cyan Fish [Common]","path":["sell","FishCyan"],"keep":["keep","FishCyan"]},{"label":"Brown Starfish [Rare]","path":["sell","StarfishBrown"],"keep":["keep","StarfishBrown"]},{"label":"Blue Starfish [Rare]","path":["sell","StarfishBlue"],"keep":["keep","StarfishBlue"]},{"label":"Purple Starfish [Rare]","path":["sell","StarfishPurple"],"keep":["keep","StarfishPurple"]},{"label":"Page [Epic]","path":["sell","Page"],"keep":["keep","Page"]},{"label":"The Golden Cod [Legendary]","path":["sell","FishGold"],"keep":["keep","FishGold"]},{"label":"Dark Key [Legendary]","path":["sell","DarkKey"],"keep":["keep","DarkKey"]},{"label":"Golden Tooth [Legendary]","path":["sell","GoldenTooth"],"keep":["keep","GoldenTooth"]},{"label":"Spiritfish [Rare]","path":["sell","Spiritfish"],"keep":["keep","Spiritfish"]},{"label":"Giant Spiritfish [Epic]","path":["sell","GiantSpiritfish"],"keep":["keep","GiantSpiritfish"]},{"label":"Enchanter's Stone [Legendary]","path":["sell","EnchantersStone"],"keep":["keep","EnchantersStone"]},{"label":"Wish in a Jar [Vaulted]","path":["sell","WishInAJar"],"keep":["keep","WishInAJar"]}]},{"label":"Charms","tip":"Checked charms sell while fishing; the amount beside each is kept","kind":"items","items":[{"label":"Charm [Common]","path":["charm","Charm:Common"],"keep":["keepcharm","Charm:Common"]},{"label":"Charm [Rare]","path":["charm","Charm:Rare"],"keep":["keepcharm","Charm:Rare"]},{"label":"Charm [Epic]","path":["charm","Charm:Epic"],"keep":["keepcharm","Charm:Epic"]},{"label":"Charm [Legendary]","path":["charm","Charm:Legendary"],"keep":["keepcharm","Charm:Legendary"]},{"label":"Charm [Vaulted]","path":["charm","Charm:Vaulted"],"keep":["keepcharm","Charm:Vaulted"]},{"label":"Super Charm [Common]","path":["charm","SuperCharm:Common"],"keep":["keepcharm","SuperCharm:Common"]},{"label":"Super Charm [Rare]","path":["charm","SuperCharm:Rare"],"keep":["keepcharm","SuperCharm:Rare"]},{"label":"Super Charm [Epic]","path":["charm","SuperCharm:Epic"],"keep":["keepcharm","SuperCharm:Epic"]},{"label":"Super Charm [Legendary]","path":["charm","SuperCharm:Legendary"],"keep":["keepcharm","SuperCharm:Legendary"]},{"label":"Super Charm [Vaulted]","path":["charm","SuperCharm:Vaulted"],"keep":["keepcharm","SuperCharm:Vaulted"]},{"label":"Ultimate Charm [Common]","path":["charm","UltimateCharm:Common"],"keep":["keepcharm","UltimateCharm:Common"]},{"label":"Ultimate Charm [Rare]","path":["charm","UltimateCharm:Rare"],"keep":["keepcharm","UltimateCharm:Rare"]},{"label":"Ultimate Charm [Epic]","path":["charm","UltimateCharm:Epic"],"keep":["keepcharm","UltimateCharm:Epic"]},{"label":"Ultimate Charm [Legendary]","path":["charm","UltimateCharm:Legendary"],"keep":["keepcharm","UltimateCharm:Legendary"]},{"label":"Ultimate Charm [Vaulted]","path":["charm","UltimateCharm:Vaulted"],"keep":["keepcharm","UltimateCharm:Vaulted"]},{"label":"Relic Charm [Mythical]","path":["charm","RelicCharm:Mythical"],"keep":["keepcharm","RelicCharm:Mythical"]}]}]},{"id":"relicmissions","label":"Relic missions","controls":[{"label":"Auto Relic Mission","tip":"Queues a solo Relic Mission with a Relic held; with Auto Reconnect off it queues only missions","kind":"bool","path":["relicmission"]},{"label":"Super Relic Only","tip":"Boards only SUPER RELIC missions; normal Relic Missions are skipped","sub":true,"dim":["relicmission"],"kind":"bool","path":["relicsuper"]},{"label":"Board When Maxed","tip":"Boards while you hold a Relic even when every Mythical is maxed or forgeable","sub":true,"dim":["relicmission"],"kind":"bool","path":["relicmaxed"]}]}]},{"id":"party","label":"Party","sections":[{"id":"together","label":"Farm together","controls":[{"label":"Farm Together","tip":"Your accounts on this PC farm as one party. Friends Bonus: Roblox friends only","kind":"bool","path":["partyon"]},{"label":"Party","tip":"Account names, comma separated; the first one leads","sub":true,"dim":["partyon"],"kind":"text","path":["party"],"maxlen":512}]}]}]},{"id":"fishing","label":"Fishing","subs":[{"id":"fishing","label":"Fish","sections":[{"id":"fastfish","label":"Fast fishing","controls":[{"label":"Fast Fishing","tip":"Casts and hooks instantly; lobby, Lost Islands and the guild islands","kind":"bool","path":["fastfish"]},{"label":"Move to safe spot","tip":"Parks on a hidden spot behind a privacy screen while fishing","sub":true,"dim":["fastfish"],"kind":"bool","path":["fishsafespot"]},{"label":"Location","tip":"Where it fishes; travels from the lobby, Lost Islands or guild island unless set to Stay here","sub":true,"dim":["fastfish"],"kind":"select","path":["fishplace"],"options":[{"v":"Here","l":"Stay here","d":""},{"v":"Lobby","l":"Main lobby","d":""},{"v":"LostIslands","l":"Lost Islands","d":""},{"v":"GuildIsland","l":"Guild Island","d":""},{"v":"GuildElite","l":"Elite Guild Island","d":""}]},{"label":"Server Auto Hop","tip":"Joins the main-lobby server with the fewest players on a timer; Location brings you back","sub":true,"dim":["fastfish"],"kind":"bool","path":["fishhop"]},{"label":"Hop every (min)","tip":"Minutes on one server before Server Auto Hop moves on (1 to 60)","sub":true,"dim":["fishhop"],"kind":"num","path":["fishhopmin"],"min":1,"max":60,"step":1},{"label":"Bait Fallback","tip":"When your preferred bait runs out, choose by count or luck","sub":true,"dim":["fastfish"],"kind":"segment","path":["autobait"],"options":[{"v":true,"l":"Most Owned"},{"v":false,"l":"Most Luck"}]},{"label":"Goal","tip":"Picks the best owned rod and bait for this catch; Manual keeps your own picks","sub":true,"dim":["fastfish"],"kind":"select","path":["fishgoal"],"options":[{"v":"Manual","l":"Manual","d":"your picks"},{"v":"Luck","l":"Best luck","d":""},{"v":"Speed","l":"Fastest bite","d":""},{"v":"Page","l":"Pages","d":"lure"},{"v":"Charm","l":"Charms","d":"lure"},{"v":"Chest","l":"Chests","d":"lure"},{"v":"DarkKey","l":"Dark Keys","d":"lure"},{"v":"GoldenTooth","l":"Golden Teeth","d":"lure"},{"v":"Spiritfish","l":"Spiritfish","d":"lure"},{"v":"EnchantersStone","l":"Ench. Stones","d":"lure"},{"v":"WishInAJar","l":"Wish Jars","d":"lure"}]},{"label":"Bait","tip":"Preferred bait","sub":true,"dim":["fastfish"],"kind":"select","path":["bait"],"options":[{"v":"Worms","l":"Worms","d":"8s/+20"},{"v":"CrabClaws","l":"C. Claws","d":"7s/+40"},{"v":"MiniSandworm","l":"M. Sandworms","d":"5s/+50/G. Tooth"},{"v":"ArcticBerries","l":"A. Berries","d":"6s/+60"},{"v":"GlowingEel","l":"G. Eel","d":"4s/+70/D. Key"},{"v":"FleshGrubs","l":"F. Grubs","d":"5.5s/+70"},{"v":"MagicEyeballs","l":"M. Eyeballs","d":"4.5s/+125/Page"},{"v":"VoidSnail","l":"Void Snail","d":"5.25s/+80"},{"v":"AnglerFish","l":"Angler Fish","d":"3.75s/+140/Charm"}]},{"label":"Use luck circles","tip":"Casts into the best luck circle","sub":true,"dim":["fastfish"],"kind":"bool","path":["circles"]},{"label":"Auto Upgrade Rod","tip":"Buys the next rod once affordable, equips it if better; lobby, Lost Islands","kind":"bool","path":["autorod"]},{"label":"Auto Upgrade Stash","tip":"Buys the next stash tier when affordable; keeps the Golden Cod it needs","kind":"bool","path":["autostash"]}]}]},{"id":"sell","label":"Sell","sections":[{"id":"sell","label":"Auto-sell","controls":[{"label":"Sell everything","tip":"Sells all catches and charms, ignoring the lists below","kind":"bool","path":["sellall"]},{"label":"Auto Unveil Pages","tip":"Rolls a book at 8 pages (lobby, Lost Islands); keeps your pages for books","kind":"bool","path":["autobook"]},{"label":"Auto Merge Books","tip":"Merges two copies of a book (lobby, Lost Islands); spends stardust","kind":"bool","path":["automerge"]},{"label":"Catches","tip":"Checked catches sell; the amount beside each is kept","kind":"items","items":[{"label":"Old Boot [Common]","path":["sell","OldBoot"],"keep":["keep","OldBoot"]},{"label":"Grey Fish [Common]","path":["sell","FishGrey"],"keep":["keep","FishGrey"]},{"label":"Blue Fish [Common]","path":["sell","FishBlue"],"keep":["keep","FishBlue"]},{"label":"Cyan Fish [Common]","path":["sell","FishCyan"],"keep":["keep","FishCyan"]},{"label":"Brown Starfish [Rare]","path":["sell","StarfishBrown"],"keep":["keep","StarfishBrown"]},{"label":"Blue Starfish [Rare]","path":["sell","StarfishBlue"],"keep":["keep","StarfishBlue"]},{"label":"Purple Starfish [Rare]","path":["sell","StarfishPurple"],"keep":["keep","StarfishPurple"]},{"label":"Page [Epic]","path":["sell","Page"],"keep":["keep","Page"]},{"label":"The Golden Cod [Legendary]","path":["sell","FishGold"],"keep":["keep","FishGold"]},{"label":"Dark Key [Legendary]","path":["sell","DarkKey"],"keep":["keep","DarkKey"]},{"label":"Golden Tooth [Legendary]","path":["sell","GoldenTooth"],"keep":["keep","GoldenTooth"]},{"label":"Spiritfish [Rare]","path":["sell","Spiritfish"],"keep":["keep","Spiritfish"]},{"label":"Giant Spiritfish [Epic]","path":["sell","GiantSpiritfish"],"keep":["keep","GiantSpiritfish"]},{"label":"Enchanter's Stone [Legendary]","path":["sell","EnchantersStone"],"keep":["keep","EnchantersStone"]},{"label":"Wish in a Jar [Vaulted]","path":["sell","WishInAJar"],"keep":["keep","WishInAJar"]}]},{"label":"Charms","tip":"Checked charms sell; the amount beside each is kept","kind":"items","items":[{"label":"Charm [Common]","path":["charm","Charm:Common"],"keep":["keepcharm","Charm:Common"]},{"label":"Charm [Rare]","path":["charm","Charm:Rare"],"keep":["keepcharm","Charm:Rare"]},{"label":"Charm [Epic]","path":["charm","Charm:Epic"],"keep":["keepcharm","Charm:Epic"]},{"label":"Charm [Legendary]","path":["charm","Charm:Legendary"],"keep":["keepcharm","Charm:Legendary"]},{"label":"Charm [Vaulted]","path":["charm","Charm:Vaulted"],"keep":["keepcharm","Charm:Vaulted"]},{"label":"Super Charm [Common]","path":["charm","SuperCharm:Common"],"keep":["keepcharm","SuperCharm:Common"]},{"label":"Super Charm [Rare]","path":["charm","SuperCharm:Rare"],"keep":["keepcharm","SuperCharm:Rare"]},{"label":"Super Charm [Epic]","path":["charm","SuperCharm:Epic"],"keep":["keepcharm","SuperCharm:Epic"]},{"label":"Super Charm [Legendary]","path":["charm","SuperCharm:Legendary"],"keep":["keepcharm","SuperCharm:Legendary"]},{"label":"Super Charm [Vaulted]","path":["charm","SuperCharm:Vaulted"],"keep":["keepcharm","SuperCharm:Vaulted"]},{"label":"Ultimate Charm [Common]","path":["charm","UltimateCharm:Common"],"keep":["keepcharm","UltimateCharm:Common"]},{"label":"Ultimate Charm [Rare]","path":["charm","UltimateCharm:Rare"],"keep":["keepcharm","UltimateCharm:Rare"]},{"label":"Ultimate Charm [Epic]","path":["charm","UltimateCharm:Epic"],"keep":["keepcharm","UltimateCharm:Epic"]},{"label":"Ultimate Charm [Legendary]","path":["charm","UltimateCharm:Legendary"],"keep":["keepcharm","UltimateCharm:Legendary"]},{"label":"Ultimate Charm [Vaulted]","path":["charm","UltimateCharm:Vaulted"],"keep":["keepcharm","UltimateCharm:Vaulted"]},{"label":"Relic Charm [Mythical]","path":["charm","RelicCharm:Mythical"],"keep":["keepcharm","RelicCharm:Mythical"]}]}]}]}]},{"id":"lobby","label":"Lobby","subs":[{"id":"lobby","label":"Gear","sections":[{"id":"armory","label":"Armory","controls":[{"label":"Auto Upgrade","tip":"Runs Upgrade All on run load, after bosses and chests, at raid continue and every 30 s","kind":"bool","path":["autoupgrade"]},{"label":"Upgrade rarities","tip":"Upgrades both weapons and armor of the checked rarities","sub":true,"dim":["autoupgrade"],"kind":"mask","path":["weaponrarity"],"options":[{"l":"Common"},{"l":"Rare"},{"l":"Epic"},{"l":"Legendary"},{"l":"Vaulted"}]},{"label":"Auto Equip Best","tip":"Equips better gear once you own it, ranked as Equip Best","kind":"bool","path":["autoequipbest"]},{"label":"Auto Open Chests","tip":"Opens all chests in any lobby or the Lost Islands; the queue waits for it","kind":"bool","path":["autoopenchests"]},{"label":"Leave runs to open","tip":"Leaves a run at the amount below; off: saved for your next lobby, even after a relaunch","sub":true,"dim":["autoopenchests"],"kind":"bool","path":["chestleave"]},{"label":"Leave at (chests)","tip":"Chests held before leaving, or saving for the next lobby","sub":true,"dim":["autoopenchests"],"kind":"num","path":["chestleaveat"],"min":1,"max":500,"step":1}]},{"id":"mythicals","label":"Mythicals","controls":[{"label":"Upgrade Mythicals","tip":"Auto Upgrade and Upgrade All include Mythicals; spends Molten Obsidian","kind":"bool","path":["upgrademythical"]},{"label":"Relic Target","tip":"Mythical whose relic pieces are picked first until it can max; Auto: lowest tier first","kind":"select","path":["relicitem"],"options":[{"v":"Auto","l":"Auto","d":"lowest tier"},{"v":"InkGauntlets","l":"Ink Gauntlets","d":""},{"v":"DragonSpear","l":"Dragon Spear","d":""},{"v":"Volt","l":"Volt","d":""},{"v":"Valor","l":"Valor","d":""},{"v":"Elk","l":"Elk","d":""}]},{"label":"Auto Forge","tip":"In the Lost Islands: forges a Mythical when you hold its 3 pieces and the cost","kind":"bool","path":["autoforge"]}]}]},{"id":"rings","label":"Rings","sections":[{"id":"rings","label":"Rings","controls":[{"label":"Unveil Rings","tip":"Normal, Super or both; Super unveils first","kind":"items","items":[{"label":"Normal rings","path":["unveilnormal"]},{"label":"Super rings","path":["unveilsuper"]}]},{"label":"Limit Amount","tip":"Unveil Rings stops after a set number of rings","kind":"bool","path":["unveillimit"]},{"label":"Rings per press","tip":"Rings unveiled per press","sub":true,"dim":["unveillimit"],"kind":"num","path":["unveilamount"],"min":1,"max":500,"step":1},{"label":"Melt Ring Type","tip":"Quality Melt takes only the checked ring types","kind":"items","items":[{"label":"Dragon Ring (Flame Element)","path":["melt","DragonRing"]},{"label":"Element Ring (Element Circle)","path":["melt","ElementRing"]},{"label":"Forest Ring (Thorns)","path":["melt","ForestRing"]},{"label":"Ghost Ring (Spirit Capacity)","path":["melt","GhostRing"]},{"label":"Health Ring (Health Boost)","path":["melt","HealthRing"]},{"label":"Polar Ring (Frost Element)","path":["melt","PolarRing"]},{"label":"Power Ring (Stamina)","path":["melt","PowerRing"]},{"label":"Rage Ring (Rage Spirits)","path":["melt","RageRing"]},{"label":"Serpent Ring (Poison Element)","path":["melt","SerpentRing"]},{"label":"Shadow Ring (Agility)","path":["melt","ShadowRing"]},{"label":"Timeless Ring (Recovery)","path":["melt","TimelessRing"]},{"label":"Vampire Ring (Life Steal)","path":["melt","VampireRing"]}]},{"label":"Melt Ring Tier","tip":"Melt only the selected ring rarities","kind":"mask","path":["meltrarity"],"options":[{"l":"Common"},{"l":"Rare"},{"l":"Epic"},{"l":"Legendary"}]},{"label":"Quality Check","tip":"Quality Melt only takes tier 1 rings at or below the quality set","kind":"bool","path":["meltcheck"]},{"label":"Melt quality up to","tip":"Highest quality that is melted","sub":true,"dim":["meltcheck"],"kind":"num","path":["meltquality"],"min":0,"max":100,"step":1},{"label":"Refine Ring Type","tip":"Refine All raises only the checked ring types","kind":"csv","path":["refinerings"],"options":[{"v":"DragonRing","l":"Dragon Ring (Flame Element)"},{"v":"ElementRing","l":"Element Ring (Element Circle)"},{"v":"ForestRing","l":"Forest Ring (Thorns)"},{"v":"GhostRing","l":"Ghost Ring (Spirit Capacity)"},{"v":"HealthRing","l":"Health Ring (Health Boost)"},{"v":"PolarRing","l":"Polar Ring (Frost Element)"},{"v":"PowerRing","l":"Power Ring (Stamina)"},{"v":"RageRing","l":"Rage Ring (Rage Spirits)"},{"v":"SerpentRing","l":"Serpent Ring (Poison Element)"},{"v":"ShadowRing","l":"Shadow Ring (Agility)"},{"v":"TimelessRing","l":"Timeless Ring (Recovery)"},{"v":"VampireRing","l":"Vampire Ring (Life Steal)"}]}]}]},{"id":"shop","label":"Shop","sections":[{"id":"roll","label":"Class roll","controls":[{"label":"Auto Roll","tip":"Rolls each owned class slot to a different checked class until set or out of dice","kind":"bool","path":["autoroll"]},{"label":"Target classes","tip":"Classes to roll for; names are coloured by rarity","sub":true,"dim":["autoroll"],"kind":"csv","path":["rollclass"],"options":[{"v":"Warrior","l":"Warrior [Common]"},{"v":"Knight","l":"Knight [Common]"},{"v":"Alchemist","l":"Alchemist [Common]"},{"v":"Tree","l":"Tree [Rare]"},{"v":"Shroom","l":"Shroom [Rare]"},{"v":"ElementalWarden","l":"Elemental Warden [Epic]"},{"v":"Necromancer","l":"Necromancer [Epic]"},{"v":"Paladin","l":"Paladin [Legendary]"},{"v":"Reaper","l":"Reaper [Legendary]"},{"v":"Mage","l":"Mage [Legendary]"}]}]},{"id":"potions","label":"Potions","controls":[{"label":"Potion Restock","tip":"Buys selected potions in the main lobby; skips Robux potions","kind":"bool","path":["potionrestock"]},{"label":"Auto-buy potions","tip":"Choose exact potions, including unequipped ones; Equipped follows slots","sub":true,"dim":["potionrestock"],"kind":"mask","path":["potionbuy"],"options":[{"l":"Equipped"},{"l":"Health Flask"},{"l":"Energy Flask"},{"l":"Dragon Flask"},{"l":"Shroom Milk"},{"l":"Speed Potion"},{"l":"Moon Potion"}]},{"label":"Restock below","tip":"Restocks under this many; buys packs of 10 when affordable","sub":true,"dim":["potionrestock"],"kind":"num","path":["potionmin"],"min":10,"max":10000,"step":1}]},{"id":"rewards","label":"Rewards","controls":[{"label":"Auto Buy Daily Shop","tip":"Buys affordable daily deals; in lobbies","kind":"bool","path":["autodaily"]},{"label":"Item rarities","tip":"Rarities the daily shop buys","sub":true,"dim":["autodaily"],"kind":"mask","path":["dailyrarity"],"options":[{"l":"Common"},{"l":"Rare"},{"l":"Epic"},{"l":"Legendary"},{"l":"Vaulted"}]},{"label":"Buy chests","tip":"Also buys the daily chests, the free one too","sub":true,"dim":["autodaily"],"kind":"bool","path":["dailychests"]},{"label":"Auto Open Wishes","tip":"Opens your wishes while a Wish event is on; in lobbies","kind":"bool","path":["autowish"]},{"label":"Stop at Vaulted Max","tip":"Stops opening wishes once every Vaulted item they can give is maxed","sub":true,"localOnly":true,"dim":["autowish"],"kind":"bool","path":["wishvaulted"]}]}]}]},{"id":"player","label":"Player","subs":[{"id":"player","label":"Player","sections":[{"id":"movement","label":"Movement","controls":[{"label":"Noclip","tip":"Walk through walls in runs; nearby ground supports your character","kind":"bool","path":["noclip"]},{"label":"Fly","tip":"WASD or joystick to fly; Space up, Alt down; look up/down on phones","kind":"bool","path":["fly"]},{"label":"Fly Speed","tip":"Studs per second","sub":true,"dim":["fly"],"kind":"num","path":["flyspeed"],"min":16,"max":300,"step":1},{"label":"Infinite Jump","tip":"Hold jump to rise rapidly; keyboard, gamepad and touch","kind":"bool","path":["infjump"]}]},{"id":"comfort","label":"Client","controls":[{"label":"Regular FPS Boost","tip":"Cuts particles, shadows and effect quality; restored when off","kind":"bool","path":["fpsboost"]},{"label":"Potato Graphics","tip":"Flat materials, no textures, effects or terrain decoration; restored when off","kind":"bool","path":["fpspotato"]},{"label":"Fullbright","tip":"Even lighting everywhere","kind":"bool","path":["fullbright"]},{"label":"Anti-AFK","tip":"Stops the idle kick and the game's AFK despawn","kind":"bool","path":["antiafk"]},{"label":"Avoid Mod","tip":"Leaves when a mod or creator is in your server: a new run, or the emptiest lobby","kind":"bool","path":["avoidmod"]},{"label":"Godmode","tip":"Hits land but the server hears no damage; lava, beams and falls still hurt","kind":"bool","path":["godmode"]},{"label":"Disable 3D Rendering","tip":"Stops drawing the world; UI stays","kind":"bool","path":["norender"]},{"label":"Title Spoof","tip":"Fake title and tag on your head, profile and lobby roster; only you see it","localOnly":true,"kind":"bool","path":["titlespoofon"]},{"label":"Spoofed Title","tip":"The title to show over your head and on your profile","sub":true,"localOnly":true,"dim":["titlespoofon"],"kind":"select","path":["titlespoof"],"options":[{"v":"Off","l":"Off","d":""},{"v":"1 in 200M","l":"1 in 200M","d":""},{"v":"Admin","l":"Admin","d":""},{"v":"Alpha Player","l":"Alpha Player","d":""},{"v":"Annihilator","l":"Annihilator","d":""},{"v":"Ash #1 Fan","l":"Ash #1 Fan","d":""},{"v":"Ash Fan","l":"Ash Fan","d":""},{"v":"BachaBlox #1 Fan","l":"BachaBlox #1 Fan","d":""},{"v":"BachaBlox Fan","l":"BachaBlox Fan","d":""},{"v":"Balancer","l":"Balancer","d":""},{"v":"Blexor #1 Fan","l":"Blexor #1 Fan","d":""},{"v":"Blexor Fan","l":"Blexor Fan","d":""},{"v":"Candy Gobbler","l":"Candy Gobbler","d":""},{"v":"Contributor","l":"Contributor","d":""},{"v":"Crimson God","l":"Crimson God","d":""},{"v":"Crimson Hero","l":"Crimson Hero","d":""},{"v":"DEV","l":"DEV","d":""},{"v":"Defender","l":"Defender","d":""},{"v":"Demer #1 Fan","l":"Demer #1 Fan","d":""},{"v":"Demer Fan","l":"Demer Fan","d":""},{"v":"Demon Conqueror","l":"Demon Conqueror","d":""},{"v":"Demon Gladiator","l":"Demon Gladiator","d":""},{"v":"Desert God","l":"Desert God","d":""},{"v":"Desert Hero","l":"Desert Hero","d":""},{"v":"Dinoz #1 Fan","l":"Dinoz #1 Fan","d":""},{"v":"Dinoz Fan","l":"Dinoz Fan","d":""},{"v":"Elias #1 Fan","l":"Elias #1 Fan","d":""},{"v":"Elias Fan","l":"Elias Fan","d":""},{"v":"Ex #1 Fan","l":"Ex #1 Fan","d":""},{"v":"Ex Fan","l":"Ex Fan","d":""},{"v":"Fallen Lord","l":"Fallen Lord","d":""},{"v":"Fishing Pole Collector","l":"Fishing Pole Collector","d":""},{"v":"From the Ashes","l":"From the Ashes","d":""},{"v":"FudgeKing #1 Fan","l":"FudgeKing #1 Fan","d":""},{"v":"FudgeKing Fan","l":"FudgeKing Fan","d":""},{"v":"Grasslands God","l":"Grasslands God","d":""},{"v":"Grasslands Hero","l":"Grasslands Hero","d":""},{"v":"Hunter","l":"Hunter","d":""},{"v":"Immortal","l":"Immortal","d":""},{"v":"Infer #1 Fan","l":"Infer #1 Fan","d":""},{"v":"Infer Fan","l":"Infer Fan","d":""},{"v":"Kzaragi #1 Fan","l":"Kzaragi #1 Fan","d":""},{"v":"Kzaragi Fan","l":"Kzaragi Fan","d":""},{"v":"Legendary Collector","l":"Legendary Collector","d":""},{"v":"Legendary Finder","l":"Legendary Finder","d":""},{"v":"Legendary Hoarder","l":"Legendary Hoarder","d":""},{"v":"Member","l":"Member","d":""},{"v":"Moderator","l":"Moderator","d":""},{"v":"Mythical Forger","l":"Mythical Forger","d":""},{"v":"Novice Slayer","l":"Novice Slayer","d":""},{"v":"OgVexx #1 Fan","l":"OgVexx #1 Fan","d":""},{"v":"OgVexx Fan","l":"OgVexx Fan","d":""},{"v":"Ooga #1 Fan","l":"Ooga #1 Fan","d":""},{"v":"Ooga Fan","l":"Ooga Fan","d":""},{"v":"Owner","l":"Owner","d":""},{"v":"Pay To Win","l":"Pay To Win","d":""},{"v":"Piece of the Pie","l":"Piece of the Pie","d":""},{"v":"Raids Champion","l":"Raids Champion","d":""},{"v":"Reaper","l":"Reaper","d":""},{"v":"Relic Collector","l":"Relic Collector","d":""},{"v":"Relic Finder","l":"Relic Finder","d":""},{"v":"Relic Hoarder","l":"Relic Hoarder","d":""},{"v":"SPOOKY 26","l":"SPOOKY 26","d":""},{"v":"Sunken God","l":"Sunken God","d":""},{"v":"Sunken Hero","l":"Sunken Hero","d":""},{"v":"Super Supporter","l":"Super Supporter","d":""},{"v":"Supporter","l":"Supporter","d":""},{"v":"Tester","l":"Tester","d":""},{"v":"Trick or Treat","l":"Trick or Treat","d":""},{"v":"Tundra God","l":"Tundra God","d":""},{"v":"Tundra Hero","l":"Tundra Hero","d":""},{"v":"VIP","l":"VIP","d":""},{"v":"Youtuber","l":"Youtuber","d":""}]},{"label":"Spoofed Tag","tip":"The [OWNER]-style tag to show on your head, profile and roster","sub":true,"localOnly":true,"dim":["titlespoofon"],"kind":"select","path":["tagspoof"],"options":[{"v":"Off","l":"Off","d":""},{"v":"OWNER","l":"OWNER","d":""},{"v":"DEV","l":"DEV","d":""},{"v":"YT","l":"YT","d":""},{"v":"VIP","l":"VIP","d":""},{"v":"PLUS","l":"PLUS","d":""},{"v":"ADMIN","l":"ADMIN","d":""},{"v":"MOD","l":"MOD","d":""}]}]}]}]},{"id":"settings","label":"Settings","subs":[{"id":"hub","label":"Hub","sections":[{"id":"hub","label":"Hub","controls":[{"label":"UI Scale (%)","tip":"Scale 50%-150%; remembered on this device","kind":"num","path":["uiscale"],"min":50,"max":150,"step":1},{"label":"Island Details","tip":"Hover on desktop or hold on mobile to reveal quick info","kind":"select","path":["islandmode"],"options":[{"v":"Always Open","l":"Always Open","d":""},{"v":"Show on Hover","l":"Show on Hover","d":""}]},{"label":"Window key","tip":"Shows or hides the window; hold Ctrl, Shift or Alt for a combo","localOnly":true,"kind":"key","path":["togglekey"]},{"label":"Pause key","tip":"Pauses or resumes every automation","localOnly":true,"kind":"key","path":["pausekey"]},{"label":"Hide UI key","tip":"Hides or shows every hub UI","localOnly":true,"kind":"key","path":["hidekey"]}]},{"id":"keybinds","label":"Keybinds","controls":[{"label":"Kill Aura","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["aurakey"]},{"label":"Legit Aura","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["legitaurakey"]},{"label":"Auto Ability","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["abilitykey"]},{"label":"Auto Tween","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["tpkey"]},{"label":"Auto Dodge","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["autododgekey"]},{"label":"Auto Parry","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["autoparrykey"]},{"label":"Godmode","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["godmodekey"]},{"label":"Noclip","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["noclipkey"]},{"label":"Fly","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["flykey"]},{"label":"Infinite Jump","tip":"Click, then press a key (Backspace clears; combos work)","localOnly":true,"kind":"key","path":["infjumpkey"]}]}]}]}],"defaults":{"aura":false,"radius":50,"mode":"All","ability":false,"props":false,"antiafk":true,"autocard":false,"darkchest":false,"fullbright":false,"noclip":false,"fly":false,"flyspeed":80,"infjump":false,"autoraid":false,"autocontinue":false,"autoreplay":false,"fastfish":false,"fishsafespot":true,"raidleaveat":0,"sellall":false,"autobook":false,"automerge":false,"autobait":true,"bait":"Worms","fishgoal":"Manual","circles":true,"autoupgrade":false,"autoequipbest":false,"autorod":false,"autostash":false,"autoshed":false,"legitaura":false,"godmode":false,"pumpkinaura":false,"autoopenchests":false,"chestleave":false,"chestleaveat":100,"questleave":false,"tp":false,"tpmove":"Tween","tpspeed":120,"tporbit":false,"tporbitr":20,"tporbitspeed":45,"autorevive":false,"revivegiveup":false,"autokorth":false,"autoskip":false,"autododge":false,"autoparry":false,"ignoredmg":false,"autopotion":false,"potionhp":50,"potionrestock":false,"potionmin":10,"potionraid":false,"titlespoofon":false,"titlespoof":"Off","tagspoof":"Off","wishvaulted":false,"autoroll":false,"rollclass":"Reaper,Paladin,Mage","refinerings":"","autocharm":false,"charmkey":"UltimateCharm:Legendary","charmfallback":true,"autopick":false,"meltcheck":true,"meltquality":81,"unveilsuper":true,"unveilnormal":true,"unveillimit":false,"unveilamount":10,"autochest":false,"autoquest":false,"guilddaily":false,"guildweekly":false,"morvikrescue":false,"autodaily":false,"autowish":false,"togglekey":"Delete","pausekey":"Ctrl+P","norender":false,"reconnect":false,"reconnectdelay":120,"reconnectmode":"Dungeon","reconnectworld":"Grasslands","reconnectdiff":"Normal","reconnectplayers":1,"reconnectplan":false,"customplan":false,"rejoin":false,"avoidmod":false,"autotree":false,"partyon":false,"party":"","dailychests":false,"dailyrarity":31,"meltrarity":15,"weaponrarity":31,"potionbuy":1,"fpsboost":false,"fpspotato":false,"uiscale":100,"islandmode":"Show on Hover","upgrademythical":false,"relicitem":"Auto","relicmission":false,"relicsuper":false,"relicmaxed":false,"autoforge":false,"fishplace":"Here","fishhop":false,"fishhopmin":10,"aurakey":"","legitaurakey":"","abilitykey":"","tpkey":"","autododgekey":"","autoparrykey":"","godmodekey":"","noclipkey":"","flykey":"","infjumpkey":"","hidekey":"","cards":{"Agility":"Off","CriticalBoost":"Off","ElementCircle":"Off","FlameElement":"Off","FrostElement":"Off","HealthBoost":"Off","LifeSteal":"Off","PoisonElement":"Off","RageSpirits":"Off","Recovery":"Off","SpiritCapacity":"Off","Stamina":"Off","Thorns":"Off","WeaponRange":"Off"},"sell":{"DarkKey":false,"EnchantersStone":false,"FishBlue":false,"FishCyan":false,"FishGold":false,"FishGrey":false,"GiantSpiritfish":false,"GoldenTooth":false,"OldBoot":false,"Page":false,"Spiritfish":false,"StarfishBlue":false,"StarfishBrown":false,"StarfishPurple":false,"WishInAJar":false},"charm":{"Charm:Common":false,"Charm:Epic":false,"Charm:Legendary":false,"Charm:Rare":false,"Charm:Vaulted":false,"RelicCharm:Mythical":false,"SuperCharm:Common":false,"SuperCharm:Epic":false,"SuperCharm:Legendary":false,"SuperCharm:Rare":false,"SuperCharm:Vaulted":false,"UltimateCharm:Common":false,"UltimateCharm:Epic":false,"UltimateCharm:Legendary":false,"UltimateCharm:Rare":false,"UltimateCharm:Vaulted":false},"keep":{"DarkKey":0,"EnchantersStone":0,"FishBlue":0,"FishCyan":0,"FishGold":0,"FishGrey":0,"GiantSpiritfish":0,"GoldenTooth":0,"OldBoot":0,"Page":0,"Spiritfish":0,"StarfishBlue":0,"StarfishBrown":0,"StarfishPurple":0,"WishInAJar":0},"keepcharm":{"Charm:Common":0,"Charm:Epic":0,"Charm:Legendary":0,"Charm:Rare":0,"Charm:Vaulted":0,"RelicCharm:Mythical":0,"SuperCharm:Common":0,"SuperCharm:Epic":0,"SuperCharm:Legendary":0,"SuperCharm:Rare":0,"SuperCharm:Vaulted":0,"UltimateCharm:Common":0,"UltimateCharm:Epic":0,"UltimateCharm:Legendary":0,"UltimateCharm:Rare":0,"UltimateCharm:Vaulted":0},"melt":{"DragonRing":true,"ElementRing":true,"ForestRing":true,"GhostRing":true,"HealthRing":true,"PolarRing":true,"PowerRing":true,"RageRing":true,"SerpentRing":true,"ShadowRing":true,"TimelessRing":true,"VampireRing":true}},"advanced":["ignoredmg","reconnectplayers"],"links":[["autododge","ignoredmg"]],"retired":["fastwalk","walkspeed","autosecrets","mythslot","partywait","partyforce","showbinds","upweapons","uparmor","queueonjoin","meltkeeplegendary","meltchecklegendary","speed","tpside","tpdist","tpbelow","armorrarity","planspec"],"maps":{"cards":["Agility","CriticalBoost","ElementCircle","FlameElement","FrostElement","HealthBoost","LifeSteal","PoisonElement","RageSpirits","Recovery","SpiritCapacity","Stamina","Thorns","WeaponRange"],"sell":["DarkKey","EnchantersStone","FishBlue","FishCyan","FishGold","FishGrey","GiantSpiritfish","GoldenTooth","OldBoot","Page","Spiritfish","StarfishBlue","StarfishBrown","StarfishPurple","WishInAJar"],"charm":["Charm:Common","Charm:Epic","Charm:Legendary","Charm:Rare","Charm:Vaulted","RelicCharm:Mythical","SuperCharm:Common","SuperCharm:Epic","SuperCharm:Legendary","SuperCharm:Rare","SuperCharm:Vaulted","UltimateCharm:Common","UltimateCharm:Epic","UltimateCharm:Legendary","UltimateCharm:Rare","UltimateCharm:Vaulted"],"keep":["DarkKey","EnchantersStone","FishBlue","FishCyan","FishGold","FishGrey","GiantSpiritfish","GoldenTooth","OldBoot","Page","Spiritfish","StarfishBlue","StarfishBrown","StarfishPurple","WishInAJar"],"keepcharm":["Charm:Common","Charm:Epic","Charm:Legendary","Charm:Rare","Charm:Vaulted","RelicCharm:Mythical","SuperCharm:Common","SuperCharm:Epic","SuperCharm:Legendary","SuperCharm:Rare","SuperCharm:Vaulted","UltimateCharm:Common","UltimateCharm:Epic","UltimateCharm:Legendary","UltimateCharm:Rare","UltimateCharm:Vaulted"],"melt":["DragonRing","ElementRing","ForestRing","GhostRing","HealthRing","PolarRing","PowerRing","RageRing","SerpentRing","ShadowRing","TimelessRing","VampireRing"]}};
+// CORE-BEGIN
+const Core = (function () {
+  const isObj = function (v) { return v !== null && typeof v === "object" && !Array.isArray(v); };
+  const clone = function (v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
+  function deepEq(a, b) {
+    if (a === b) return true;
+    if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every(function (x, i) { return deepEq(x, b[i]); });
+    if (isObj(a)) {
+      if (!isObj(b)) return false;
+      const ka = Object.keys(a), kb = Object.keys(b);
+      return ka.length === kb.length && ka.every(function (k) { return k in b && deepEq(a[k], b[k]); });
+    }
+    return false;
+  }
+  function getAt(o, path) {
+    let v = o;
+    for (let i = 0; i < path.length; i++) { if (!isObj(v) || !(path[i] in v)) return undefined; v = v[path[i]]; }
+    return v;
+  }
+  function setAt(o, path, val) {
+    let v = o;
+    for (let i = 0; i < path.length - 1; i++) { if (!isObj(v[path[i]])) v[path[i]] = {}; v = v[path[i]]; }
+    v[path[path.length - 1]] = val;
+  }
+  // a file saved with a byte order mark (U+FEFF) is the same config: JSON.parse refuses the mark
+  function stripBom(text) { return text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text; }
+  // top-level layout of a config: where every key's value sits in the text, so an untouched value is never rewritten
+  function scan(text) {
+    let i = 0;
+    const n = text.length;
+    function ws() { while (i < n && " \t\r\n".indexOf(text[i]) >= 0) i++; }
+    function str() {
+      const s = i; i++;
+      while (i < n && text[i] !== '"') { if (text[i] === "\\") i++; i++; }
+      i++;
+      return JSON.parse(text.slice(s, i));
+    }
+    function skip() {
+      ws();
+      const c = text[i];
+      if (c === '"') { str(); return; }
+      if (c === "{" || c === "[") {
+        const close = c === "{" ? "}" : "]";
+        i++; ws();
+        if (text[i] === close) { i++; return; }
+        for (;;) {
+          ws();
+          if (c === "{") { str(); ws(); i++; }
+          skip(); ws();
+          if (text[i] === ",") { i++; continue; }
+          if (text[i] === close) { i++; return; }
+          throw new Error("bad JSON at " + i);
+        }
+      }
+      while (i < n && ",}] \t\r\n".indexOf(text[i]) < 0) i++;
+    }
+    ws();
+    if (text[i] !== "{") throw new Error("not a JSON object");
+    const open = i;
+    i++; ws();
+    const entries = [];
+    if (text[i] === "}") return { entries: entries, open: open, close: i };
+    for (;;) {
+      ws();
+      const key = str(); ws();
+      if (text[i] !== ":") throw new Error("bad JSON at " + i);
+      i++; ws();
+      const start = i;
+      skip();
+      entries.push({ key: key, start: start, end: i });
+      ws();
+      if (text[i] === ",") { i++; continue; }
+      if (text[i] === "}") break;
+      throw new Error("bad JSON at " + i);
+    }
+    return { entries: entries, open: open, close: i };
+  }
+  // changes: { key: json text }. A changed key replaces its own value text; a new key goes after the last entry.
+  function apply(text, sc, changes) {
+    const last = Object.create(null);   // no prototype: a key such as __proto__ or toString is just a key
+    sc.entries.forEach(function (e, idx) { last[e.key] = idx; });
+    const reps = [], adds = [];
+    Object.keys(changes).forEach(function (k) { if (k in last) reps.push([sc.entries[last[k]], changes[k]]); else adds.push(k); });
+    let out = text;
+    if (adds.length) {
+      const at = sc.entries.length ? sc.entries[sc.entries.length - 1].end : sc.open + 1;
+      const add = (sc.entries.length ? "," : "") + adds.map(function (k) { return JSON.stringify(k) + ":" + changes[k]; }).join(",");
+      out = out.slice(0, at) + add + out.slice(at);
+    }
+    reps.sort(function (a, b) { return b[0].start - a[0].start; });
+    reps.forEach(function (r) { out = out.slice(0, r[0].start) + r[1] + out.slice(r[0].end); });
+    return out;
+  }
+  // the hub's comma list (UI.multi with ids): ids in list order, then unknown names in the order met
+  function csvSplit(ids, text) {
+    const picked = {}, rest = [];
+    String(text).split(",").forEach(function (id) {
+      if (!id) return;
+      if (!picked[id] && ids.indexOf(id) < 0) rest.push(id);
+      picked[id] = true;
+    });
+    return { picked: picked, rest: rest };
+  }
+  function csvJoin(ids, picked, rest) { return ids.filter(function (id) { return picked[id]; }).concat(rest).join(","); }
+  function maskHas(m, i) { return Math.floor(m / Math.pow(2, i)) % 2 === 1; }
+  function maskSet(m, i, on) { return maskHas(m, i) === on ? m : (on ? m + Math.pow(2, i) : m - Math.pow(2, i)); }
+  function snap(c, n) { return Math.min(c.max, Math.max(c.min, Number((Math.round(n / c.step) * c.step).toFixed(3)))); }
+  // Raid wave style: the sign is the switch (negative = remembered but off)
+  function signedOf(v) { return { on: v > 0, mag: Math.abs(v) }; }
+  function signedValue(on, mag) { return mag === 0 ? 0 : (on ? mag : -mag); }
+  const MODS = ["Ctrl", "Shift", "Alt"];
+  // the KeyCode names the hub's KEYS.parse takes: value above 0 and below ButtonX (1000), no Escape, F15 or Left/Right Ctrl, Shift, Alt
+  const KEYCODES = {};
+  ("Backspace Tab Clear Return Pause Space QuotedDouble Hash Dollar Percent Ampersand Quote LeftParenthesis RightParenthesis Asterisk Plus Comma Minus Period Slash " +
+   "Zero One Two Three Four Five Six Seven Eight Nine Colon Semicolon LessThan Equals GreaterThan Question At LeftBracket BackSlash RightBracket Caret Underscore Backquote " +
+   "A B C D E F G H I J K L M N O P Q R S T U V W X Y Z LeftCurly Pipe RightCurly Tilde Delete " +
+   "KeypadZero KeypadOne KeypadTwo KeypadThree KeypadFour KeypadFive KeypadSix KeypadSeven KeypadEight KeypadNine KeypadPeriod KeypadDivide KeypadMultiply KeypadMinus KeypadPlus KeypadEnter KeypadEquals " +
+   "Up Down Right Left Insert Home End PageUp PageDown F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 F13 F14 NumLock CapsLock ScrollLock " +
+   "RightMeta LeftMeta LeftSuper RightSuper Mode Compose Help Print SysReq Break Menu Power Euro Undo").split(" ").forEach(function (n) { KEYCODES[n] = true; });
+  for (let i = 0; i < 96; i++) KEYCODES["World" + i] = true;
+  function keyCheck(s) {
+    if (typeof s !== "string") return "must be text";
+    if (s === "") return null;
+    const parts = s.split("+"), key = parts.pop();
+    if (!key || MODS.indexOf(key) >= 0 || key === "Escape" || key === "F15") return "name one key, for example Delete or Ctrl+P";
+    if (!KEYCODES[key]) return "not a key the hub takes: a Roblox KeyCode name such as P, F5 or Delete (capitals matter)";
+    let at = -1;
+    for (let k = 0; k < parts.length; k++) {
+      const m = MODS.indexOf(parts[k]);
+      if (m <= at) return "modifiers go in the order Ctrl, Shift, Alt, each once";
+      at = m;
+    }
+    return null;
+  }
+  function validName(name) {
+    return /^[A-Za-z0-9-][A-Za-z0-9_ -]*$/.test(name) && !/ $/.test(name);   // the hub drops every other character
+  }
+  // null when the hub would take the value, else why not
+  function check(c, v) {
+    switch (c.kind) {
+      case "bool": case "segment": return typeof v === "boolean" ? null : "must be true or false";
+      case "num":
+        if (typeof v !== "number" || !isFinite(v)) return "must be a number";
+        if (c.signed) {
+          if (v % 1 !== 0) return "must be a whole number";
+          const m = Math.abs(v);
+          return m === 0 || (m >= c.min && m <= c.max) ? null : "must be 0 or between " + c.min + " and " + c.max;
+        }
+        return v >= c.min && v <= c.max ? null : "must be between " + c.min + " and " + c.max;
+      case "select": return c.options.some(function (o) { return o.v === v; }) ? null : "not one of the listed choices";
+      case "mask": {
+        const max = Math.pow(2, c.options.length) - 1;
+        return typeof v === "number" && v % 1 === 0 && v >= 0 && v <= max ? null : "must be a whole number from 0 to " + max;
+      }
+      case "csv": return typeof v === "string" && /^[A-Za-z0-9_,]*$/.test(v) ? null : "letters, digits, _ and commas only";
+      case "text":
+        if (typeof v !== "string") return "must be text";
+        return c.maxlen && v.length > c.maxlen ? "at most " + c.maxlen + " characters" : null;
+      case "key": return keyCheck(v);
+      case "keep": return typeof v === "number" && v % 1 === 0 && v >= 0 ? null : "must be a whole number, 0 or more";
+      case "anum": return typeof v === "number" && isFinite(v) ? null : "must be a number";
+      case "atext": return typeof v === "string" ? null : "must be text";
+      default: return null;
+    }
+  }
+  // every problem a whole config has against a schema (used by the tests; the page shows these as warnings)
+  function problems(schema, vals) {
+    const out = [];
+    schema.pages.forEach(function (p) { p.subs.forEach(function (s) { s.sections.forEach(function (sec) { sec.controls.forEach(function (c) {
+      if (c.kind === "items") {
+        c.items.forEach(function (it) {
+          const v = getAt(vals, it.path);
+          if (v !== undefined && typeof v !== "boolean") out.push(it.path.join(".") + ": must be true or false");
+          const kv = it.keep ? getAt(vals, it.keep) : undefined;
+          if (kv !== undefined && check({ kind: "keep" }, kv)) out.push(it.keep.join(".") + ": " + check({ kind: "keep" }, kv));
+        });
+        return;
+      }
+      const v = getAt(vals, c.path);
+      if (v === undefined) return;
+      const why = check(c, v);
+      if (why) out.push(c.path.join(".") + ": " + why);
+    }); }); }); });
+    return out;
+  }
+  return { isObj: isObj, clone: clone, deepEq: deepEq, getAt: getAt, setAt: setAt, scan: scan, stripBom: stripBom, apply: apply, csvSplit: csvSplit, csvJoin: csvJoin,
+    maskHas: maskHas, maskSet: maskSet, snap: snap, signedOf: signedOf, signedValue: signedValue, keyCheck: keyCheck, validName: validName, check: check, problems: problems };
+})();
+// CORE-END
+
+(function () {
+const DEF = SCHEMA.defaults;
+const RET = {};
+SCHEMA.retired.forEach(function (k) { RET[k] = true; });   // an old file may still hold these: never shown, kept as they are, never copied
+const isObj = Core.isObj, deepEq = Core.deepEq, getAt = Core.getAt, setAt = Core.setAt;
+const $ = function (id) { return document.getElementById(id); };
+const CAN = { dir: typeof window.showDirectoryPicker === "function", open: typeof window.showOpenFilePicker === "function", save: typeof window.showSaveFilePicker === "function" };
+const S = { docs: [], doc: null, page: null, sub: null, q: "", dir: null, dirFiles: [], live: [] };
+const KEYNAMES = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","Delete","Insert","Home","End","PageUp","PageDown","Backspace","Tab","Space","Return","Up","Down","Left","Right","Minus","Equals","Comma","Period","Slash","Semicolon","Quote","LeftBracket","RightBracket","BackSlash","Backquote"];
+
+function h(tag, a) {
+  const e = document.createElement(tag);
+  if (a) Object.keys(a).forEach(function (k) {
+    const v = a[k];
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k === "value" || k === "checked" || k === "disabled") e[k] = v;
+    else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  });
+  for (let i = 2; i < arguments.length; i++) {
+    [].concat(arguments[i]).forEach(function (c) { if (c != null && c !== false) e.append(c); });
+  }
+  return e;
+}
+let msgTimer = 0;
+function msg(text, kind) {
+  const m = $("msg");
+  m.textContent = text || "";
+  m.className = kind || "";
+  clearTimeout(msgTimer);
+  if (text && kind === "ok") msgTimer = setTimeout(function () { if (m.textContent === text) m.textContent = ""; }, 6000);
+}
+function showFatal(t) {
+  let p = $("fatal");
+  if (!p) { p = h("pre", { id: "fatal" }); document.body.prepend(p); }
+  p.textContent += t + "\n";
+}
+window.addEventListener("error", function (e) { showFatal("error: " + e.message); });
+window.addEventListener("unhandledrejection", function (e) { showFatal("rejected: " + (e.reason && e.reason.message || e.reason)); });
+
+// ---------------------------------------------------------------- documents
+function parseDoc(d, text) {
+  text = Core.stripBom(text);
+  d.orig = text; d.err = null; d.errs = new Map();
+  try {
+    if (/^\s*\[/.test(text)) throw new Error("this is a JSON array, not a config");
+    d.base = JSON.parse(text);
+    if (!isObj(d.base)) throw new Error("this is not a JSON object");
+    d.sc = Core.scan(text);
+  } catch (e) { d.err = e.message; d.base = {}; d.sc = null; }
+  d.vals = Core.clone(d.base);
+}
+function fullDefaults() { return Core.clone(DEF); }
+function withoutRetired(vals) { const v = Core.clone(vals); SCHEMA.retired.forEach(function (k) { delete v[k]; }); return v; }
+function makeDoc(name, text, handle, dir, fresh) {
+  const d = { name: name, handle: handle || null, dir: dir || null, fresh: !!fresh };
+  parseDoc(d, text);
+  return d;
+}
+function changeList(d) {
+  const keys = Object.keys(d.vals), out = [];
+  keys.forEach(function (k) { if (!(k in d.base) || !deepEq(d.base[k], d.vals[k])) out.push({ key: k, old: d.base[k], nw: d.vals[k] }); });
+  return out;
+}
+function dirty(d) { return d.fresh || changeList(d).length > 0; }
+function show(v) { return v === undefined ? "(not in file)" : JSON.stringify(v); }
+function addDoc(d) {
+  const same = S.docs.find(function (x) { return x.handle && d.handle && x.name === d.name && x.dir === d.dir; });
+  if (same && !dirty(same)) S.docs.splice(S.docs.indexOf(same), 1);
+  else if (same) { S.doc = same; msg(same.name + " is already open with unsaved edits; Revert it first to read the file again.", "bad"); render(); return; }
+  S.docs.push(d); S.doc = d; render();
+}
+
+// ---------------------------------------------------------------- controls
+function ctlId(c) { return c.path ? c.path.join(".") : (c.label + ":" + c.items[0].path.join(".")); }
+function defOf(path) { return getAt(DEF, path); }
+function curOf(d, path) { const v = getAt(d.vals, path); return v === undefined ? defOf(path) : v; }
+function put(d, path, v) {
+  setAt(d.vals, path, v);
+  if (path.length === 1) SCHEMA.links.forEach(function (l) { if (l[0] === path[0] && l[1] in DEF) d.vals[l[1]] = v; });
+}
+function isOn(v) { return v === true || (typeof v === "number" && v > 0); }
+function resetPaths(d, paths) {
+  paths.forEach(function (p) {
+    const dv = defOf(p);
+    if (dv !== undefined) setAt(d.vals, p, Core.clone(dv));
+    if (p.length === 1) SCHEMA.links.forEach(function (l) { if (l[0] === p[0] && l[1] in DEF) d.vals[l[1]] = Core.clone(DEF[l[1]]); });
+  });
+}
+function allPaths(c) {
+  if (c.kind === "items") return c.items.reduce(function (a, it) { a.push(it.path); if (it.keep) a.push(it.keep); return a; }, []);
+  return [c.path];
+}
+
+// returns { el, sync } for one control; edit(path, v) writes through the doc
+function buildControl(c, d, afterEdit) {
+  const id = ctlId(c) + "#" + S.live.length;   // the same setting may be drawn twice on one page
+  const err = h("div", { class: "err", role: "alert" });
+  const chg = h("span", { class: "badge chg", text: "changed", title: "differs from the hub default" });
+  const nf = h("span", { class: "badge", text: "not in file", title: "the file has no value: the hub keeps its own" });
+  const dev = c.localOnly ? h("span", { class: "badge dev", text: "this device", title: "not in share codes; the file still holds it and Load applies it" }) : null;
+  const rst = h("button", { class: "mini", type: "button", text: "Reset", title: "Reset to default", onclick: function () { resetPaths(d, allPaths(c)); d.errs.delete(id); err.textContent = ""; row.classList.remove("bad"); afterEdit(); } });
+  const lab = h("div", { class: "lab" }, h("label", { text: c.label }), chg, nf, dev, c.tip ? h("div", { class: "tip", text: c.tip }) : null);
+  const body = h("div", { class: "ctl" });
+  const row = h("div", { class: "row" + (c.sub ? " sub" : ""), "data-id": id }, lab, body, c.reset === false ? h("span") : rst, err);
+  const syncs = [];
+  function fail(why) { d.errs.set(id, why); err.textContent = why; row.classList.add("bad"); }
+  function ok() { d.errs.delete(id); err.textContent = ""; row.classList.remove("bad"); }
+  function commit(path, v) {
+    const why = Core.check(c, v);
+    if (why) { fail("Not saved: " + why); return false; }
+    ok(); put(d, path, v); afterEdit(); return true;
+  }
+  const lid = "c-" + id.replace(/[^A-Za-z0-9]/g, "_");
+  lab.firstChild.setAttribute("for", lid);
+  const k = c.kind;
+  if (k === "bool") {
+    const cb = h("input", { type: "checkbox", id: lid, onchange: function () { commit(c.path, cb.checked); } });
+    body.append(cb); syncs.push(function () { cb.checked = curOf(d, c.path) === true; });
+  } else if (k === "segment") {
+    const name = "g" + lid;
+    const rs = c.options.map(function (o) {
+      const r = h("input", { type: "radio", name: name, onchange: function () { if (r.checked) commit(c.path, o.v); } });
+      return { r: r, o: o };
+    });
+    body.append(h("div", { class: "seg" }, rs.map(function (x) { return h("label", null, x.r, x.o.l); })));
+    syncs.push(function () { const v = curOf(d, c.path); rs.forEach(function (x) { x.r.checked = x.o.v === v; }); });
+  } else if (k === "num" && !c.signed) {
+    const inp = h("input", { type: "number", id: lid, min: c.min, max: c.max, step: c.step });
+    function tryNum(apply) {
+      const t = inp.value.trim();
+      const n = t === "" ? NaN : Number(t);
+      if (Number.isNaN(n)) { fail("Not saved: must be a number"); return; }
+      const why = Core.check(c, n);
+      if (why) { fail("Not saved: " + why + " (the hub would reject it)"); return; }
+      ok();
+      if (apply) { const sv = Core.snap(c, n); put(d, c.path, sv); inp.value = String(sv); afterEdit(); }
+    }
+    inp.addEventListener("input", function () { tryNum(false); });
+    inp.addEventListener("change", function () { tryNum(true); });
+    body.append(inp);
+    syncs.push(function () { if (document.activeElement !== inp && !d.errs.has(id)) inp.value = String(curOf(d, c.path)); });
+  } else if (k === "num") {
+    const cb = h("input", { type: "checkbox", id: lid, title: "on", onchange: function () { write(cb.checked, st.mag || c.min); } });
+    const inp = h("input", { type: "number", min: c.min, max: c.max, step: c.step, "aria-label": c.label + " (value)" });
+    const st = { mag: c.min };
+    function write(on, mag) {
+      const v = Core.signedValue(on, mag);
+      if (!commit(c.path, v)) return;
+    }
+    function tryNum(apply) {
+      const t = inp.value.trim(), n = t === "" ? NaN : Number(t);
+      if (Number.isNaN(n)) { fail("Not saved: must be a number"); return; }
+      if (n < c.min || n > c.max) { fail("Not saved: must be between " + c.min + " and " + c.max + " (the hub would reject it)"); return; }
+      ok();
+      if (apply) { const sv = Core.snap(c, n); st.mag = sv; inp.value = String(sv); write(cb.checked, sv); }
+    }
+    inp.addEventListener("input", function () { tryNum(false); });
+    inp.addEventListener("change", function () { tryNum(true); });
+    body.append(h("div", { class: "signed" }, cb, inp));
+    syncs.push(function () {
+      const s = Core.signedOf(curOf(d, c.path));
+      cb.checked = s.on;
+      if (s.mag) st.mag = s.mag;
+      if (document.activeElement !== inp && !d.errs.has(id)) inp.value = String(s.mag || c.min);
+    });
+  } else if (k === "select") {
+    const sel = h("select", { id: lid, onchange: function () { commit(c.path, c.options[sel.selectedIndex].v); } },
+      c.options.map(function (o) { return h("option", { text: o.l + (o.d ? " [" + o.d + "]" : "") }); }));
+    body.append(sel);
+    syncs.push(function () {
+      const v = curOf(d, c.path);
+      const i = c.options.findIndex(function (o) { return o.v === v; });
+      sel.querySelectorAll("option.odd").forEach(function (x) { x.remove(); });
+      if (i < 0) { const o = h("option", { class: "odd", text: "(" + JSON.stringify(v) + " - not a listed choice)" }); sel.append(o); sel.selectedIndex = sel.options.length - 1; }
+      else sel.selectedIndex = i;
+    });
+  } else if (k === "mask") {
+    const boxes = c.options.map(function (o, i) {
+      const cb = h("input", { type: "checkbox", onchange: function () {
+        const cur = curOf(d, c.path);
+        commit(c.path, Core.maskSet(typeof cur === "number" ? cur : 0, i, cb.checked));
+      } });
+      return { cb: cb, el: h("label", null, cb, o.l) };
+    });
+    body.append(h("div", { class: "checks" }, boxes.map(function (b) { return b.el; })));
+    syncs.push(function () { const m = curOf(d, c.path); boxes.forEach(function (b, i) { b.cb.checked = typeof m === "number" && Core.maskHas(m, i); }); });
+  } else if (k === "csv") {
+    const ids = c.options.map(function (o) { return o.v; });
+    const boxes = c.options.map(function (o) {
+      const cb = h("input", { type: "checkbox", onchange: function () {
+        const sp = Core.csvSplit(ids, String(curOf(d, c.path) || ""));
+        if (cb.checked) sp.picked[o.v] = true; else delete sp.picked[o.v];
+        commit(c.path, Core.csvJoin(ids, sp.picked, sp.rest));
+      } });
+      return { cb: cb, el: h("label", null, cb, o.l) };
+    });
+    body.append(h("div", { class: "checks" }, boxes.map(function (b) { return b.el; })));
+    const extra = h("div", { class: "tip" });
+    body.append(extra);
+    syncs.push(function () {
+      const sp = Core.csvSplit(ids, String(curOf(d, c.path) || ""));
+      boxes.forEach(function (b, i) { b.cb.checked = !!sp.picked[ids[i]]; });
+      extra.textContent = sp.rest.length ? "Also in the file (kept): " + sp.rest.join(", ") : "";
+    });
+  } else if (k === "items") {
+    const grid = h("div", { class: "items" });
+    const hasKeep = c.items.some(function (it) { return it.keep; });
+    if (hasKeep) grid.append(h("span", { class: "hd", text: "checked = sold" }), h("span", { class: "hd", text: "keep" }));
+    const parts = c.items.map(function (it) {
+      const cb = h("input", { type: "checkbox", onchange: function () { if (Core.check({ kind: "bool" }, cb.checked) === null) { ok(); put(d, it.path, cb.checked); afterEdit(); } } });
+      const kp = it.keep ? h("input", { type: "number", min: 0, step: 1, "aria-label": it.label + " keep",
+        onchange: function () {
+          const n = kp.value.trim() === "" ? NaN : Number(kp.value);
+          const why = Core.check({ kind: "keep" }, n);
+          if (why) { fail("Not saved: " + it.label + ": " + why); return; }
+          ok(); put(d, it.keep, n); afterEdit();
+        } }) : h("span");
+      grid.append(h("label", null, cb, it.label), kp);
+      return { cb: cb, kp: it.keep ? kp : null, it: it };
+    });
+    body.append(grid);
+    syncs.push(function () { parts.forEach(function (p) {
+      p.cb.checked = curOf(d, p.it.path) === true;
+      if (p.kp && document.activeElement !== p.kp && !d.errs.has(id)) p.kp.value = String(curOf(d, p.it.keep) === undefined ? 0 : curOf(d, p.it.keep));
+    }); });
+  } else if (k === "text" || k === "key" || k === "atext") {
+    const lst = k === "key" ? "keys-list" : null;
+    const inp = h("input", { type: "text", id: lid, list: lst, maxlength: c.maxlen || null, placeholder: c.placeholder || "", spellcheck: "false", autocomplete: "off" });
+    inp.addEventListener("input", function () { const why = Core.check(c, inp.value); if (why) fail("Not saved: " + why); else ok(); });
+    inp.addEventListener("change", function () { commit(c.path, inp.value); });
+    body.append(inp);
+    syncs.push(function () { if (document.activeElement !== inp && !d.errs.has(id)) { const v = curOf(d, c.path); inp.value = typeof v === "string" ? v : ""; } });
+  } else if (k === "anum") {
+    const inp = h("input", { type: "number", id: lid, step: "any" });
+    inp.addEventListener("change", function () { const n = inp.value.trim() === "" ? NaN : Number(inp.value); if (Number.isNaN(n)) fail("Not saved: must be a number"); else commit(c.path, n); });
+    body.append(inp);
+    syncs.push(function () { if (document.activeElement !== inp && !d.errs.has(id)) { const v = curOf(d, c.path); inp.value = typeof v === "number" ? String(v) : ""; } });
+  } else {   // raw JSON
+    const ta = h("textarea", { id: lid, spellcheck: "false", rows: 3 });
+    ta.addEventListener("change", function () {
+      let v;
+      try { v = JSON.parse(ta.value); } catch (e) { fail("Not saved: not valid JSON (" + e.message + ")"); return; }
+      ok(); put(d, c.path, v); afterEdit();
+    });
+    body.append(ta);
+    syncs.push(function () { if (document.activeElement !== ta && !d.errs.has(id)) { const v = getAt(d.vals, c.path); ta.value = v === undefined ? "" : JSON.stringify(v); } });
+  }
+  function sync() {
+    syncs.forEach(function (f) { f(); });
+    const paths = allPaths(c);
+    const differs = paths.some(function (p) { const dv = defOf(p); return dv !== undefined && !deepEq(curOf(d, p), dv); });
+    const inFile = paths.some(function (p) { return getAt(d.vals, p) !== undefined; });
+    chg.style.display = differs ? "" : "none";
+    nf.style.display = inFile || d.fresh ? "none" : "";
+    if (c.dim) row.classList.toggle("dim", !c.dim.some(function (key) { return isOn(curOf(d, [key])); }));
+  }
+  return { el: row, sync: sync };
+}
+
+function advancedControls(d) {
+  const out = [];
+  SCHEMA.advanced.forEach(function (k) {
+    const dv = DEF[k];
+    const kind = typeof dv === "boolean" ? "bool" : typeof dv === "number" ? "anum" : typeof dv === "string" ? "atext" : "raw";
+    out.push({ kind: kind, path: [k], label: k, tip: "No control in the hub for this one: edited as a plain value (default " + JSON.stringify(dv) + ")." });
+  });
+  const known = {};
+  function mark(c) { (c.items ? allPaths(c) : [c.path]).forEach(function (p) { known[p[0]] = true; }); }
+  SCHEMA.pages.forEach(function (p) { p.subs.forEach(function (s) { s.sections.forEach(function (sec) { sec.controls.forEach(mark); }); }); });
+  SCHEMA.advanced.forEach(function (k) { known[k] = true; });
+  Object.keys(d.vals).forEach(function (k) {
+    if (known[k] || k in DEF || RET[k]) return;
+    out.push({ kind: "raw", path: [k], label: k, tip: "Not a setting this hub version knows. Kept as it is; edit the raw JSON only if you know why.", reset: false, unknown: true });
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------- rendering
+function matches(c, q) {
+  const hay = (c.label + " " + (c.tip || "") + " " + (c.path ? c.path.join(".") : "") + " " + (c.group || "")).toLowerCase();
+  return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+}
+function pageOf(id) { return SCHEMA.pages.find(function (p) { return p.id === id; }); }
+function renderSections(d, secs) {
+  const frag = document.createDocumentFragment();
+  secs.forEach(function (sec) {
+    if (!sec.controls.length) return;
+    const card = h("section", { class: "card" }, h("h2", { text: sec.label }));
+    let grp = null;
+    sec.controls.forEach(function (c) {
+      if (c.group && c.group !== grp) card.append(h("h4", { class: "grp", text: c.group }));
+      grp = c.group || grp;
+      const b = buildControl(c, d, afterEdit);
+      S.live.push(b); card.append(b.el);
+    });
+    frag.append(card);
+  });
+  return frag;
+}
+function renderMain() {
+  const main = $("main"), d = S.doc;
+  main.textContent = "";
+  S.live = [];
+  if (d) d.errs.clear();   // a refused, unapplied entry is gone with its field
+  if (!d) {
+    main.append(h("div", { class: "welcome" }, h("h2", { text: "Edit your Generic Hub configs safely" }),
+      h("p", { text: "This page works on your own computer and sends nothing anywhere. Nothing you change here touches the game or a running hub: it only edits the .json files." }),
+      h("ol", null,
+        h("li", { text: CAN.dir ? "Press \"Open configs folder\" and pick the GPBHub\\configs folder (inside your executor's workspace)." : "Press \"Open file\" and pick a config .json (this browser cannot open folders)." }),
+        h("li", { text: "Choose a config, change what you want, and press Save. Only the settings you touch are rewritten." }),
+        h("li", { text: CAN.dir ? "Before a file from the opened folder is overwritten, the old one is kept next to it as <name>.json.bak (the hub ignores it). A file opened alone or dropped is overwritten without a backup." : "This browser cannot write files in place: Save downloads the config. Put it back into the configs folder yourself." })),
+      h("p", { class: "note", text: "Settings version " + SCHEMA.ver + ". Tip: drag a config file or the folder onto this page. Chrome and Edge give full folder access." })));
+    return;
+  }
+  if (d.err) { main.append(h("p", { class: "err", text: "This file cannot be edited: " + d.err + ". Nothing was changed." })); return; }
+  if (S.q) {
+    const q = S.q.toLowerCase().trim();
+    let n = 0;
+    const secs = [];
+    SCHEMA.pages.forEach(function (p) { p.subs.forEach(function (s) { s.sections.forEach(function (sec) {
+      const cs = sec.controls.filter(function (c) { return matches(c, q); });
+      if (cs.length) { n += cs.length; secs.push({ label: p.label + " > " + sec.label, controls: cs }); }
+    }); }); });
+    const adv = advancedControls(d).filter(function (c) { return matches(c, q); });
+    if (adv.length) { n += adv.length; secs.push({ label: "Advanced (raw)", controls: adv }); }
+    main.append(h("p", { class: "note", text: n + " settings match \"" + S.q + "\"" }), renderSections(d, secs));
+  } else if (S.page === "_adv") {
+    main.append(h("p", { class: "note", text: "Settings the hub has no control for, and keys this hub version does not know. Values keep their exact form unless you edit them." }),
+      renderSections(d, [{ label: "Advanced (raw)", controls: advancedControls(d) }]));
+  } else {
+    const p = pageOf(S.page) || SCHEMA.pages[0];
+    const sub = p.subs.find(function (s) { return s.id === S.sub; }) || p.subs[0];
+    if (p.subs.length > 1) main.append(h("div", { class: "tabs" }, p.subs.map(function (s) {
+      return h("button", { type: "button", class: s === sub ? "on" : "", text: s.label, onclick: function () { S.sub = s.id; render(); } });
+    })));
+    main.append(renderSections(d, sub.sections));
+  }
+  S.live.forEach(function (b) { b.sync(); });
+}
+function renderSide() {
+  const side = $("side"), d = S.doc;
+  side.textContent = "";
+  const b = function (text, fn, opt) { return h("button", { type: "button", text: text, onclick: fn, disabled: opt && opt.off, class: opt && opt.primary ? "primary" : "", title: opt && opt.title || null }); };
+  side.append(h("h3", { text: "Files" }), h("div", { class: "btns" },
+    CAN.dir ? b("Open configs folder", openFolder) : null,
+    b("Open file", openFiles), b("New config", newConfig)));
+  const names = [];
+  S.dirFiles.forEach(function (f) { names.push({ name: f.name.replace(/\.json$/, ""), file: f }); });
+  S.docs.forEach(function (x) { if (!names.some(function (n) { return n.name === x.name && (x.dir === S.dir); })) names.push({ name: x.name, doc: x }); });
+  if (names.length) {
+    side.append(h("div", { class: "list", style: "margin-top:8px" }, names.map(function (n) {
+      const doc = S.docs.find(function (x) { return x.name === n.name && (x.dir === S.dir || !n.file); });
+      return h("button", { type: "button", class: doc && doc === d ? "on" : "", onclick: function () { pick(n, doc); } },
+        h("span", { text: n.name }), h("span", { class: "dot", text: doc && dirty(doc) ? "*" : "" }));
+    })));
+  }
+  if (d) {
+    const ch = changeList(d).length;
+    side.append(h("h3", { text: "This config" }), h("div", { class: "btns" },
+      b("Save", function () { run(doSave, d); }, { primary: true, off: !!d.err }),
+      b("Save as", function () { run(saveAs, d); }, { off: !!d.err }),
+      b("Duplicate", function () { run(duplicate, d); }, { off: !!d.err }),
+      b("Revert", function () { run(revert, d); }, { off: !!d.err || !dirty(d) || d.fresh, title: "Throw away unsaved edits (from memory)" }),
+      b("Changes (" + ch + ")", function () { run(showChanges, d); }, { off: !!d.err }),
+      b("Close", function () { run(closeDoc, d); })));
+    if (!d.err) {
+      side.append(h("h3", { text: "Pages" }));
+      const nav = SCHEMA.pages.map(function (p) { return { id: p.id, label: p.label }; }).concat([{ id: "_adv", label: "Advanced (raw)" }]);
+      side.append(h("div", { class: "list" }, nav.map(function (p) {
+        return h("button", { type: "button", class: !S.q && S.page === p.id ? "on" : "", text: p.label, onclick: function () { S.page = p.id; S.sub = null; $("search").value = ""; S.q = ""; render(); } });
+      })));
+    }
+  }
+  const how = CAN.dir ? "Saves write the file in place. Only a file from the opened folder keeps the old one as .json.bak, not a file opened alone or dropped." : "This browser downloads on Save: it cannot write in place.";
+  side.append(h("p", { class: "note", text: how }));
+}
+function renderTop() {
+  const d = S.doc;
+  const el = $("docname");
+  el.textContent = "";
+  if (!d) { el.textContent = "No config open"; return; }
+  el.append(h("b", { text: d.name + ".json" }), d.fresh ? " (new, not saved)" : "", dirty(d) && !d.fresh ? " - unsaved changes" : "");
+}
+function render() {
+  if (!S.page) S.page = SCHEMA.pages[0].id;
+  renderSide(); renderTop(); renderMain();
+}
+function afterEdit() {
+  S.live.forEach(function (b) { b.sync(); });
+  renderTop(); renderSide();
+}
+
+// ---------------------------------------------------------------- file actions
+function run(fn, d) { Promise.resolve().then(function () { return fn(d); }).catch(function (e) { if (e && e.name === "AbortError") return; msg("Failed: " + (e && e.message || e), "bad"); }); }
+function modal(title, body, buttons) {
+  return new Promise(function (resolve) {
+    const dlg = $("dlg");
+    dlg.textContent = "";
+    dlg.append(h("h2", { text: title }), body, h("div", { class: "foot" }, buttons.map(function (b) {
+      return h("button", { type: "button", class: b.primary ? "primary" : "", text: b.text, onclick: function () { dlg.close(); resolve(b.value); } });
+    })));
+    dlg.onclose = function () { resolve(undefined); };
+    dlg.showModal();
+  });
+}
+function changesTable(d) {
+  const ch = changeList(d);
+  if (!ch.length) return h("p", { text: d.fresh ? "A new file with every setting at its default." : "No changes." });
+  return h("table", { class: "chg" }, h("tr", null, h("th", { text: "key" }), h("th", { text: "old" }), h("th", { text: "new" })),
+    ch.map(function (c) { return h("tr", null, h("td", { text: c.key }), h("td", { text: show(c.old) }), h("td", { text: show(c.nw) })); }));
+}
+async function showChanges(d) { await modal("Changes in " + d.name + ".json", changesTable(d), [{ text: "Close" }]); }
+function askName(title, start) {
+  const inp = h("input", { type: "text", value: start, spellcheck: "false" });
+  const note = h("p", { class: "note", text: "Letters, digits, space, - and _ (the hub drops other characters from a name)." });
+  return modal(title, h("div", null, inp, note), [{ text: "Cancel" }, { text: "OK", primary: true, value: "ok" }]).then(function (r) {
+    if (r !== "ok") return null;
+    const name = inp.value;
+    if (!Core.validName(name)) { msg("\"" + name + "\" is not a name the hub accepts.", "bad"); return null; }
+    return name;
+  });
+}
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = h("a", { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+function buildText(d) {
+  const changes = Object.create(null);   // a config key named __proto__ stays a key
+  changeList(d).forEach(function (c) { changes[c.key] = JSON.stringify(c.nw); });
+  return Core.apply(d.orig, d.sc, changes);
+}
+async function exists(dir, fname) { try { await dir.getFileHandle(fname); return true; } catch (e) { return false; } }
+async function writeText(handle, text) { const w = await handle.createWritable(); await w.write(text); await w.close(); }
+async function ensureWrite(handle) {
+  if (!handle.queryPermission) return true;
+  if ((await handle.queryPermission({ mode: "readwrite" })) === "granted") return true;
+  return (await handle.requestPermission({ mode: "readwrite" })) === "granted";
+}
+async function doSave(d, forceTarget) {
+  if (d.err) { msg("This file is not valid and cannot be saved.", "bad"); return; }
+  if (d.errs.size) { msg("Fix the marked settings first: a value the hub would reject was not applied.", "bad"); return; }
+  if (!dirty(d) && !forceTarget) { msg("Nothing changed.", ""); return; }
+  const go = await modal("Save " + d.name + ".json?", changesTable(d), [{ text: "Cancel" }, { text: "Write file", primary: true, value: true }]);
+  if (!go) return;
+  const text = d.fresh ? JSON.stringify(d.vals) : buildText(d);
+  let how;
+  if (!d.handle && d.dir) {
+    const fname = d.name + ".json";
+    if (await exists(d.dir, fname) && !confirm(fname + " already exists in that folder. Overwrite it?")) return;
+    d.handle = await d.dir.getFileHandle(fname, { create: true });
+  } else if (!d.handle && CAN.save) {
+    d.handle = await window.showSaveFilePicker({ suggestedName: d.name + ".json", types: [{ description: "Config", accept: { "application/json": [".json"] } }] });
+    d.name = d.handle.name.replace(/\.json$/i, "");
+  }
+  if (d.handle && d.handle.createWritable) {
+    if (!(await ensureWrite(d.handle))) throw new Error("write permission was not granted");
+    if (d.dir && !d.fresh) {
+      let prev = d.orig;
+      try { prev = await (await d.handle.getFile()).text(); } catch (e) { /* keep the loaded text */ }
+      const bak = await d.dir.getFileHandle(d.handle.name + ".bak", { create: true });
+      await writeText(bak, prev);
+    }
+    await writeText(d.handle, text);
+    how = "Saved " + d.handle.name + (d.dir && !d.fresh ? " (previous bytes kept as " + d.handle.name + ".bak)" : "");
+  } else {
+    download(d.name + ".json", text);
+    how = "Downloaded " + d.name + ".json - put it in the GPBHub\\configs folder";
+  }
+  const keepName = d.name;
+  parseDoc(d, text); d.fresh = false; d.name = keepName;
+  if (d.dir && d.dir === S.dir) await refreshDir();
+  msg(how, "ok"); render();
+}
+async function saveAs(d) {
+  const name = await askName("Save as", d.name);
+  if (!name) return;
+  const copy = makeDoc(name, JSON.stringify(withoutRetired(d.vals)), null, d.dir, true);
+  copy.vals = withoutRetired(d.vals);
+  await doSave(copy, true);
+  if (copy.handle || !CAN.save) { S.docs.push(copy); S.doc = copy; render(); }
+}
+async function duplicate(d) {
+  const name = await askName("Duplicate as", d.name + " copy");
+  if (!name) return;
+  const copy = makeDoc(name, JSON.stringify(withoutRetired(d.vals)), null, d.dir, true);
+  S.docs.push(copy); S.doc = copy; render();
+  msg("Duplicated in memory: press Save to write " + name + ".json", "ok");
+}
+async function newConfig() {
+  const name = await askName("New config", "new config");
+  if (!name) return;
+  const d = makeDoc(name, JSON.stringify(fullDefaults()), null, S.dir, true);
+  S.docs.push(d); S.doc = d; render();
+  msg("New config with every setting at its default: edit it, then Save.", "ok");
+}
+async function revert(d) {
+  d.vals = Core.clone(d.base); d.errs.clear();
+  msg("Reverted to the last saved version (from memory).", "ok"); render();
+}
+async function closeDoc(d) {
+  if (dirty(d) && !confirm(d.name + " has unsaved changes. Close it anyway?")) return;
+  S.docs.splice(S.docs.indexOf(d), 1);
+  S.doc = S.docs[S.docs.length - 1] || null; render();
+}
+async function openFolder() {
+  const dh = await window.showDirectoryPicker({ mode: "readwrite" });
+  S.dir = dh; await refreshDir();
+  msg("Folder opened: " + dh.name, "ok");
+}
+async function refreshDir() {
+  const files = [];
+  for await (const e of S.dir.values()) { if (e.kind === "file" && /\.json$/.test(e.name) && e.name[0] !== "_") files.push(e); }
+  files.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  S.dirFiles = files; render();
+}
+async function pick(n, doc) {
+  if (doc) { S.doc = doc; render(); return; }
+  const f = await n.file.getFile();
+  addDoc(makeDoc(n.name, await f.text(), n.file, S.dir, false));
+}
+async function openFiles() {
+  if (CAN.open) {
+    const hs = await window.showOpenFilePicker({ multiple: true, types: [{ description: "Config", accept: { "application/json": [".json"] } }] });
+    for (const fh of hs) addDoc(makeDoc(fh.name.replace(/\.json$/i, ""), await (await fh.getFile()).text(), fh, null, false));
+    return;
+  }
+  const inp = h("input", { type: "file", accept: ".json,application/json", multiple: true });
+  inp.addEventListener("change", async function () {
+    for (const f of inp.files) addDoc(makeDoc(f.name.replace(/\.json$/i, ""), await f.text(), null, null, false));
+  });
+  inp.click();
+}
+window.addEventListener("beforeunload", function (e) {
+  if (S.docs.some(dirty)) { e.preventDefault(); e.returnValue = ""; }
+});
+let dragDepth = 0;
+window.addEventListener("dragenter", function (e) { e.preventDefault(); dragDepth++; $("drop").style.display = "flex"; });
+window.addEventListener("dragleave", function () { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $("drop").style.display = "none"; });
+window.addEventListener("dragover", function (e) { e.preventDefault(); });
+window.addEventListener("drop", function (e) {
+  e.preventDefault(); dragDepth = 0; $("drop").style.display = "none";
+  const items = e.dataTransfer && e.dataTransfer.items ? [].slice.call(e.dataTransfer.items) : [];
+  const files = e.dataTransfer ? [].slice.call(e.dataTransfer.files) : [];
+  // a DataTransfer is only readable inside the event: ask for every handle now, await them after
+  const hds = items.length && items[0].getAsFileSystemHandle ? items.map(function (it) { return it.getAsFileSystemHandle(); }) : null;
+  run(async function () {
+    if (hds) {
+      for (const hp of hds) {
+        const hd = await hp;
+        if (!hd) continue;
+        if (hd.kind === "directory") { S.dir = hd; await refreshDir(); }
+        else addDoc(makeDoc(hd.name.replace(/\.json$/i, ""), await (await hd.getFile()).text(), hd, null, false));
+      }
+    } else {
+      for (const f of files) addDoc(makeDoc(f.name.replace(/\.json$/i, ""), await f.text(), null, null, false));
+    }
+  });
+});
+document.addEventListener("keydown", function (e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+    e.preventDefault();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // a typed value applies on blur
+    if (S.doc) run(doSave, S.doc);
+  }
+  else if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); $("search").focus(); }
+});
+$("search").addEventListener("input", function () { S.q = this.value; renderSide(); renderMain(); });
+
+// key name suggestions for the keybind fields
+const dl = h("datalist", { id: "keys-list" }, KEYNAMES.map(function (k) { return h("option", { value: k }); }));
+document.body.append(dl);
+render();
+document.body.setAttribute("data-ready", "1");
+// "#selftest" in the address walks every page of a defaults-only document and saves through an in-memory folder (used by the tests)
+if (location.hash === "#selftest") (async function () {
+  const out = { pages: 0, rows: 0, clicks: 0 };
+  try {
+    const d = makeDoc("selftest", JSON.stringify(fullDefaults()), null, null, false);
+    S.docs = [d]; S.doc = d;
+    SCHEMA.pages.map(function (p) { return { id: p.id, subs: p.subs.map(function (s) { return s.id; }) }; }).concat([{ id: "_adv", subs: [null] }]).forEach(function (p) {
+      p.subs.forEach(function (sid) {
+        S.page = p.id; S.sub = sid; render(); out.pages++;
+        out.rows += document.querySelectorAll("#main .row").length;
+        document.querySelectorAll("#main input[type=checkbox]").forEach(function (cb) { cb.click(); out.clicks++; });
+      });
+    });
+    out.changed = changeList(d).length; out.errs = d.errs.size;
+    const num = SCHEMA.pages[0].subs[0].sections[0].controls.filter(function (c) { return c.kind === "num"; })[0];
+    S.page = SCHEMA.pages[0].id; S.sub = SCHEMA.pages[0].subs[0].id; render();
+    const inp = document.querySelector("#main .row[data-id^=\"" + ctlId(num) + "#\"] input[type=number]");
+    inp.value = String(num.max + 1); inp.dispatchEvent(new Event("change"));
+    out.refused = d.errs.size === 1 && !!document.querySelector("#main .row.bad .err").textContent;
+    S.q = "aura"; render(); out.search = document.querySelectorAll("#main .row").length;
+    S.q = "";
+    // an in-memory folder: Save keeps untouched bytes, writes the .bak, creates new files
+    const files = { "A.json": '{ "aura": false, "radius": 50.0,\n  "party": "x", "zzunknown": [1, 2] }' };
+    const orig = files["A.json"];
+    const fh = function (name) {
+      return { kind: "file", name: name, getFile: function () { return Promise.resolve({ text: function () { return Promise.resolve(files[name]); } }); },
+        createWritable: function () { let buf = ""; return Promise.resolve({ write: function (t) { buf = t; return Promise.resolve(); }, close: function () { files[name] = buf; return Promise.resolve(); } }); } };
+    };
+    const dir = { name: "configs", getFileHandle: function (name, o) {
+      if (!(name in files)) { if (!(o && o.create)) return Promise.reject(new Error("missing")); files[name] = ""; }
+      return Promise.resolve(fh(name));
+    }, values: function () { const k = Object.keys(files).filter(function (n) { return /\.json$/.test(n); }); let i = 0; return { [Symbol.asyncIterator]: function () { return { next: function () { return Promise.resolve(i < k.length ? { value: fh(k[i++]), done: false } : { done: true }); } }; } }; } };
+    const press = async function () { for (let i = 0; i < 50 && !$("dlg").open; i++) await new Promise(function (r) { setTimeout(r, 10); }); $("dlg").querySelector("button.primary").click(); await new Promise(function (r) { setTimeout(r, 20); }); };
+    S.dir = dir; await refreshDir();
+    out.listed = S.dirFiles.length;
+    await pick({ name: "A", file: S.dirFiles[0] }, undefined);
+    const a = S.doc;
+    out.open = a.name === "A" && !a.err;
+    S.page = "player"; S.sub = null; S.q = "godmode"; render();
+    document.querySelector("#main .row input[type=checkbox]").click();
+    S.q = ""; render();
+    out.dirty = dirty(a);
+    let pr = doSave(a); await press(); await pr;
+    out.saved = files["A.json"] === orig.replace(" }", ",\"godmode\":true }");
+    out.bak = files["A.json.bak"] === orig;
+    out.clean = !dirty(a);
+    // edit one value and keep every other byte
+    S.q = "kill aura"; render();
+    document.querySelector("#main .row[data-id^=\"aura#\"] input[type=checkbox]").click();
+    S.q = ""; render();
+    pr = doSave(a); await press(); await pr;
+    out.bytes = files["A.json"] === '{ "aura": true, "radius": 50.0,\n  "party": "x", "zzunknown": [1, 2],"godmode":true }';
+    out.bak2 = JSON.parse(files["A.json.bak"]).aura === false;
+    // duplicate, then new config: both land in the folder
+    pr = duplicate(a); await press(); await pr;
+    pr = doSave(S.doc); await press(); await pr;
+    out.dup = Object.keys(files).indexOf("A copy.json") >= 0 && JSON.parse(files["A copy.json"]).aura === true;
+    pr = newConfig(); await press(); await pr;
+    pr = doSave(S.doc); await press(); await pr;
+    out.fresh = JSON.stringify(JSON.parse(files["new config.json"])) === JSON.stringify(fullDefaults());
+    out.docs = S.docs.length;
+    S.q = ""; S.page = "lobby"; render();
+    out.wide = [document.documentElement.scrollWidth, window.innerWidth];
+    // a file opened alone (a handle, no folder) is written in place with no .bak
+    files["B.json"] = '{ "aura": false }';
+    const b = makeDoc("B", files["B.json"], fh("B.json"), null, false);
+    addDoc(b);
+    S.page = "player"; S.sub = null; S.q = "kill aura"; render();
+    document.querySelector("#main .row[data-id^=\"aura#\"] input[type=checkbox]").click();
+    S.q = ""; render();
+    pr = doSave(b); await press(); await pr;
+    out.nobak = files["B.json"] === '{ "aura": true }' && !("B.json.bak" in files);
+    // a drop: the DataTransfer dies when the event returns, so every handle must be asked for inside it
+    let live = true;
+    const dropItem = function (n) {
+      return { kind: "file", getAsFileSystemHandle: function () {
+        if (!live) return Promise.resolve(null);
+        return new Promise(function (r) { setTimeout(function () { r({ kind: "file", name: n, getFile: function () { return Promise.resolve({ text: function () { return Promise.resolve("{}"); } }); } }); }, 5); });
+      } };
+    };
+    const ev = new Event("drop", { cancelable: true });
+    Object.defineProperty(ev, "dataTransfer", { value: { items: [dropItem("D1.json"), dropItem("D2.json")], files: [] } });
+    const before = S.docs.length;
+    window.dispatchEvent(ev); live = false;
+    for (let i = 0; i < 50 && S.docs.length < before + 2; i++) await new Promise(function (r) { setTimeout(r, 10); });
+    out.drop = S.docs.length === before + 2 && S.docs[before].name === "D1" && S.docs[before + 1].name === "D2";
+    // retired keys in an old file: shown nowhere, their bytes kept on Save, never copied to a duplicate or a new config
+    files["C.json"] = '{ "aura": false, "fastwalk": true,\n "tpdist": 12, "zzunknown2": 5 }';
+    const rc = makeDoc("C", files["C.json"], fh("C.json"), dir, false);
+    addDoc(rc);
+    S.page = "_adv"; S.sub = null; S.q = ""; render();
+    const labels = function () { return [].map.call(document.querySelectorAll("#main .row .lab label"), function (e) { return e.textContent; }); };
+    const onAdv = labels();
+    S.q = "fastwalk"; render(); const n1 = document.querySelectorAll("#main .row").length;
+    S.q = "tpdist"; render(); const n2 = document.querySelectorAll("#main .row").length;
+    S.q = "zzunknown2"; render(); const n3 = document.querySelectorAll("#main .row").length;
+    S.q = "";
+    out.retShown = onAdv.indexOf("zzunknown2") >= 0 && onAdv.indexOf("fastwalk") < 0 && onAdv.indexOf("tpdist") < 0 && n1 === 0 && n2 === 0 && n3 === 1;
+    S.page = "player"; S.sub = null; S.q = "kill aura"; render();
+    document.querySelector("#main .row[data-id^=\"aura#\"] input[type=checkbox]").click();
+    S.q = ""; render();
+    pr = doSave(rc); await press(); await pr;
+    out.retBytes = files["C.json"] === '{ "aura": true, "fastwalk": true,\n "tpdist": 12, "zzunknown2": 5 }';
+    pr = duplicate(rc); await press(); await pr;
+    pr = doSave(S.doc); await press(); await pr;
+    const cp = JSON.parse(files["C copy.json"]);
+    out.retDup = cp.aura === true && cp.zzunknown2 === 5 && !("fastwalk" in cp) && !("tpdist" in cp);
+    out.retNew = SCHEMA.retired.length > 0 && SCHEMA.retired.every(function (k) { return !(k in fullDefaults()) && !(k in JSON.parse(files["new config.json"])); });
+  } catch (e) { showFatal("selftest: " + e.message); out.error = String(e.message); }
+  document.body.append(h("pre", { id: "selftest", text: JSON.stringify(out) }));
+})();
+})();
+</script>
+</body>
+</html>
